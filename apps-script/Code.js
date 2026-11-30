@@ -442,7 +442,7 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
       var formUrl = (isFromOfficialOrg && !hasSpreadsheetAtt && !isSpreadsheetSubject && !isSatOrFriNight) ? extractGoogleFormUrl(htmlBody, plainBody) : null;
       if (formUrl && subject.toLowerCase().indexOf("response") === -1) {
         var scrapedGames = scrapeGoogleFormGames(formUrl);
-        if (scrapedGames && scrapedGames.length >= 15) {
+        if (scrapedGames && scrapedGames.length >= MIN_SLATE_GAMES) {
           var curWkNum = (currentCloud && currentCloud.currentWeek) ? parseInt(currentCloud.currentWeek, 10) : 8;
           var newWkNum = msgWeekNum !== null ? msgWeekNum : (curWkNum + 1);
           // A Week 0-2 slate from July on, while the pool is still on an earlier year, starts a
@@ -549,7 +549,7 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
           }
         } else {
           // Used to fail silently, so a changed form layout left the old week up with no sign why.
-          recordBotError_("Slate email \"" + subject + "\": read " + (scrapedGames ? scrapedGames.length : 0) + " games from its form (need 15); week not reset, will retry");
+          recordBotError_("Slate email \"" + subject + "\": read " + (scrapedGames ? scrapedGames.length : 0) + " games from its form (need " + MIN_SLATE_GAMES + "); week not reset, will retry");
           keepUnprocessed = true;
         }
       } else if (isFromOfficialOrg && /pick sheet|form/i.test(subject)) {
@@ -611,7 +611,7 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
       var isReceiptSender = isFromOfficialOrg;
       if (isReceiptSender && activeGames && activeGames.length > 0 && attachments.length === 0) {
         var pickResult = parsePicksFromEmailText(plainBody, activeGames);
-        if (pickResult.matchedCount >= 15) {
+        if (pickResult.matchedCount >= minGamesFor_(activeGames)) {
           var targetProfile = detectProfileOwner(subject, plainBody, msg.getFrom(), currentCloud);
           if (targetProfile && receiptIsLate_(msg.getDate(), currentCloud)) {
             // Anyone can make a Google Form that mails a "receipt" here, so one can't move picks
@@ -1082,7 +1082,7 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
   }
 
   // If column headers didn't match at least 15 games, fall back to sequential columns 1..numGames
-  if (Object.keys(colToGameId).length < 15) {
+  if (Object.keys(colToGameId).length < minGamesFor_(gamesList)) {
     for (var gSeq = 1; gSeq <= numGames; gSeq++) {
       colToGameId[gSeq] = gSeq;
     }
@@ -1127,7 +1127,7 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
     }
 
     // B. If mapped columns found fewer than 15 picks, scan sequentially (column 1..numGames)
-    if (matchedGames < 15) {
+    if (matchedGames < minGamesFor_(gamesList)) {
       for (var gIdx = 0; gIdx < numGames; gIdx++) {
         var gm = gamesList[gIdx];
         if (picksMap[gm.id]) continue;
@@ -1141,7 +1141,7 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
     }
 
     // C. If still under threshold, scan all remaining cells in the row against all games
-    if (matchedGames < 15) {
+    if (matchedGames < minGamesFor_(gamesList)) {
       for (var c2 = 0; c2 < row.length; c2++) {
         if (c2 === nameCol || c2 === priorPtsCol || c2 === tbCol) continue;
         var cVal = row[c2];
@@ -1282,6 +1282,13 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
 // ============================================================================
 // HELPER 1: Extract Google Form URL from Email or Linked WordPress Post
 // ============================================================================
+// A new slate needs this many games read from its form (Championship Week has 10).
+var MIN_SLATE_GAMES = 5;
+// Picks a receipt or spreadsheet row must match: 15, or every game on a smaller slate.
+function minGamesFor_(games) {
+  return Math.max(1, Math.min(15, (games || []).length));
+}
+
 function extractGoogleFormUrl(htmlBody, plainBody) {
   var combined = htmlBody + "\n" + plainBody;
   var directForm = combined.match(/https:\/\/docs\.google\.com\/forms\/d\/e\/[^"'\s<>]+/i);

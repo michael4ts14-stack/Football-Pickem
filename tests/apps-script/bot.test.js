@@ -835,3 +835,37 @@ test("if the archive doc can't be written, the week is kept in shared_state as b
   const w = sharedStateWrites(h).find((x) => x.currentWeek === 10);
   assert.ok(w && w.weekArchives && w.weekArchives.week_9, "week 9 kept in shared_state.weekArchives");
 });
+
+// Conference Championship Week (Week 14, 2026) had 10 games; the bot needed 15 and never rolled over.
+const CHAMP_TITLES = [
+  "Conference USA Championship\n(9-3)   Jacksonville State\n(11-1) #22 Liberty (-13.5)",
+  "Big 12 Championship\n(11-1) #8 Texas Tech\n(12-0) #2 Utah (-2.5)",
+  "MAC Championship\n(10-2) Toledo (-7.5)\n(9-3)   Buffalo",
+  "SEC Championship\n(10-2) #3 Texas\n(11-1) #1 Georgia (-9.5)",
+  "Big Ten Championship\n(10-2) #10 Indiana (-14)\n(10-2) #15 UCLA",
+];
+
+test("a 10-game championship-week form is read and rolls the pool over", () => {
+  const titles = CHAMP_TITLES.concat(CHAMP_TITLES);
+  const email = { id: "m-slate-14", subject: "College Pick'em '26 - Week 14 Pick Sheet / Standings", body: "Week 14 https://docs.google.com/forms/d/e/abc/viewform" };
+  const h = loadBot({ cloud: baseCloud({ currentWeek: 13, weekLabel: "Week 13" }), threads: [fakeThread([email])], isoDay: 1,
+    extraFetch: (u) => (u.indexOf("docs.google.com/forms") !== -1 ? require("./harness").makeResponse(200, formHtml(titles)) : null) });
+  const games = h.ctx.scrapeGoogleFormGames("https://docs.google.com/forms/d/e/abc/viewform");
+  assert.strictEqual(games.length, 10);
+  assert.strictEqual(games[1].away, "Texas Tech");
+  assert.strictEqual(games[1].home, "Utah");
+  assert.strictEqual(games[2].poolLine, "Toledo -7.5");
+  h.ctx.runMasterPickemEmailBot(false);
+  const w = sharedStateWrites(h).find((x) => x.currentWeek === 14);
+  assert.ok(w, "rolled over to Week 14");
+  assert.strictEqual(w.customGames.length, 10);
+});
+
+test("a pick receipt covering a 10-game slate is accepted", () => {
+  const h = loadBot({ cloud: baseCloud({ customGames: slate(10) }) });
+  const games = slate(10);
+  const body = games.map((g) => g.home).join("\n");
+  const r = h.ctx.parsePicksFromEmailText(body, games);
+  assert.strictEqual(r.matchedCount, 10);
+  assert.ok(h.ctx.minGamesFor_(games) <= 10);
+});
