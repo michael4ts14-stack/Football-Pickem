@@ -1218,7 +1218,7 @@ function exportOfficialMasterCsv() {
       row.push(getResolvedPickForGame(pMap, GAMES[j], false) || "");
     }
     var wkPts = pm.awaitingSheet ? 0 : Math.max(pm.livePts || 0, pm.finalPts || 0);
-    var totPts = (parseFloat(pm.priorPts) || 0) + wkPts;
+    var totPts = (parseFloat(pm.priorPts) || 0) + seasonWeekPts(wkPts);
     row.push(parseFloat(pm.priorPts) || 0, tb, wkPts, totPts);
     csvRows.push(row.map(csvCell).join(","));
   }

@@ -226,6 +226,13 @@ function memberPicksSource(pm) {
   };
 }
 
+// This week's points count toward the season total only until the standings email covers this
+// week; after that the leaderboard's priorPts already include them.
+function seasonWeekPts(pts) {
+  var thru = parseInt(state.standingsThroughWeek, 10), wk = parseInt(state.currentWeek, 10);
+  return (thru > 0 && wk > 0 && thru >= wk) ? 0 : pts;
+}
+
 function regradeAllPoolMembersLive(onlyUserProfiles) {
   ensureWatchlistDefaults();
   if (!state.poolMembers || !Array.isArray(state.poolMembers)) return;
@@ -353,7 +360,7 @@ function regradeAllPoolMembersLive(onlyUserProfiles) {
       pm.count2x = gMetrics.count2x;
       pm.count3x = gMetrics.count3x;
       var bestWeeklyPts = Math.max(pm.livePts || 0, pm.finalPts || 0);
-      pm.newLiveTotal = basePrior + bestWeeklyPts;
+      pm.newLiveTotal = basePrior + seasonWeekPts(bestWeeklyPts);
     }
   }
 
@@ -425,7 +432,7 @@ function regradeAllPoolMembersLive(onlyUserProfiles) {
       existingPm.count1x = cuMetrics.chalkCount;
       existingPm.count2x = cuMetrics.count2x;
       existingPm.count3x = cuMetrics.count3x;
-      existingPm.newLiveTotal = cuPrior + Math.max(cuLive, cuFin);
+      existingPm.newLiveTotal = cuPrior + seasonWeekPts(Math.max(cuLive, cuFin));
     }
   }
 

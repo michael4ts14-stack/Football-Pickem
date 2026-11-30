@@ -45,7 +45,7 @@ function cmMemberInfo(pm) {
     forceUnlocked: forceUnlocked,
     savedAt: (prof && prof.updatedAt) || pm.updatedAt || pm.submittedAt || "",
     weekPts: weekPts,
-    total: pm.newLiveTotal || ((parseFloat(pm.priorPts) || 0) + weekPts)
+    total: pm.newLiveTotal || ((parseFloat(pm.priorPts) || 0) + seasonWeekPts(weekPts))
   };
 }
 

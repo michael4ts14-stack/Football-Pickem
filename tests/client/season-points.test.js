@@ -59,3 +59,17 @@ test("an app account linked to the player doesn't bring old points back", () => 
   assert.strictEqual(state.poolMembers[0].priorPts, 0);
   assert.strictEqual(state.customUsers[0].priorPts, 0);
 });
+
+test("standings that already include this week don't get this week's points added again", () => {
+  global.getProfileLinkedToMemberName = () => null;
+  global.gradePickMap = () => ({ submittedPicksCount: 10, liveProjectedPts: 23, finalWonPts: 23, inProgressPts: 0 });
+  global.countScoredGamesInLiveScores = () => 5;
+  global.state = { currentWeek: 14, standingsThroughWeek: 14, leaderboard: [{ name: "Sam", priorPts: 213 }], poolMembers: [player({ picks: { a: 1 } })] };
+  regradeAllPoolMembersLive();
+  assert.strictEqual(state.poolMembers[0].newLiveTotal, 213);
+  state.standingsThroughWeek = 13;
+  state.leaderboard[0].priorPts = 190;
+  regradeAllPoolMembersLive();
+  assert.strictEqual(state.poolMembers[0].newLiveTotal, 213);
+  global.countScoredGamesInLiveScores = () => 0;
+});

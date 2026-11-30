@@ -219,7 +219,7 @@ function updateScoreboard(skipFullRegrade) {
     var getPmTotal = function(x) {
       return (typeof x.newLiveTotal === "number" && !isNaN(x.newLiveTotal))
         ? x.newLiveTotal
-        : ((parseFloat(x.priorPts) || 0) + Math.max(x.livePts || 0, x.finalPts || 0));
+        : ((parseFloat(x.priorPts) || 0) + seasonWeekPts(Math.max(x.livePts || 0, x.finalPts || 0)));
     };
     var sortedPm = state.poolMembers.slice().sort(function(a, b) {
       var totA = getPmTotal(a);
@@ -282,7 +282,7 @@ function updateScoreboard(skipFullRegrade) {
   var myMeta = getProfileDisplayMeta(myKey);
   var myMetrics = calcProfileMetrics(myKey) || m;
   var myWkBest = Math.max(myMetrics.liveProjectedPts, myMetrics.finalWonPts);
-  var myTotPts = (parseFloat(myMeta.priorPts) || 0) + myWkBest;
+  var myTotPts = (parseFloat(myMeta.priorPts) || 0) + seasonWeekPts(myWkBest);
   var myPriv = state.profilePrivacy[myKey] || { hidden: false };
 
   var tabsWrap = document.getElementById("dynamic-profile-tabs");
@@ -422,7 +422,7 @@ function updateScoreboard(skipFullRegrade) {
         }
       }
       var rWkPts = hasRivalPicks ? Math.max(rGrade.liveProjectedPts, rGrade.finalWonPts) : 0;
-      var rNewTot = (parseFloat(rival.priorPts) || 0) + rWkPts;
+      var rNewTot = (parseFloat(rival.priorPts) || 0) + seasonWeekPts(rWkPts);
       var rightText = hasRivalPicks
         ? ('<span style="color:var(--warn);font-weight:700;">Tot: ' + rNewTot + 'p (+' + rWkPts + ') • ' + diffCnt + ' diffs</span>')
         : ('<span style="color:var(--muted);font-weight:700;">Tot: ' + rNewTot + 'p • ⏳ No picks yet</span>');
@@ -451,7 +451,7 @@ function buildPoolLeaderboardRows() {
       var isAwaiting = !!pm.awaitingSheet;
       var liveTotalWk = isAwaiting ? 0 : (pm.livePts || 0);
       var finPts = isAwaiting ? 0 : (pm.finalPts || 0);
-      var computedTot = (typeof pm.newLiveTotal === "number" && !isNaN(pm.newLiveTotal)) ? pm.newLiveTotal : (prior + Math.max(liveTotalWk, finPts));
+      var computedTot = (typeof pm.newLiveTotal === "number" && !isNaN(pm.newLiveTotal)) ? pm.newLiveTotal : (prior + seasonWeekPts(Math.max(liveTotalWk, finPts)));
       var brkStr = isAwaiting
         ? ('<span class="watchlist-pill">⏳ Awaiting ' + (state.weekLabel || 'Weekly') + ' Selection Sheet</span>')
         : ("1x: " + (pm.won1x || 0) + "/" + (pm.count1x || 0) + " • 2x: " + (pm.won2x || 0) + "/" + (pm.count2x || 0) + " • 3x: " + (pm.won3x || 0) + "/" + (pm.count3x || 0));
@@ -636,7 +636,7 @@ function renderStandingsAndGradingView() {
       var rg = gradePickMap(rv.picks, false);
       var hasRvPicks = rg.submittedPicksCount > 0;
       var statusSub = hasRvPicks
-        ? ('<span>Wk: <strong style="color:var(--green);">+' + Math.max(rg.liveProjectedPts, rg.finalWonPts) + 'p</strong> • New Tot: <strong style="color:var(--legacy-accent);">' + ((parseFloat(rv.priorPts) || 0) + Math.max(rg.liveProjectedPts, rg.finalWonPts)) + 'p</strong></span>')
+        ? ('<span>Wk: <strong style="color:var(--green);">+' + Math.max(rg.liveProjectedPts, rg.finalWonPts) + 'p</strong> • New Tot: <strong style="color:var(--legacy-accent);">' + ((parseFloat(rv.priorPts) || 0) + seasonWeekPts(Math.max(rg.liveProjectedPts, rg.finalWonPts))) + 'p</strong></span>')
         : ('<span style="color:var(--amber);font-weight:700;">⏳ No Picks Submitted Yet (Prior ' + rv.priorPts + 'p)</span>');
       wHtml += '<div class="metric-card">' +
         '<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:5px;">' +
