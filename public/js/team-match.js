@@ -822,7 +822,7 @@ function sanitizeStateForActiveSlate() {
       continue;
     }
     var expectedKey = gameMatchupKey(gObj);
-    if (!lsItem.matchupKey || lsItem.matchupKey !== expectedKey) {
+    if (!lsItem.matchupKey || lsItem.matchupKey !== expectedKey || isOtherEspnEvent(gObj, lsItem.eventId)) {
       delete LIVE_SCORES[lsId];
       delete SUMMARY_PBP_CACHE[lsId];
       if (typeof resetFieldNodes === "function") resetFieldNodes(lsId);

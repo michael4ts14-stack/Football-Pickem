@@ -112,7 +112,16 @@ async function fetchScoreboardEvents() {
   return events;
 }
 
+// A saved score from a different ESPN event than the game's own (a rematch from an earlier week).
+function isOtherEspnEvent(g, eventId) {
+  return !!(g && g.espnEventId && eventId && String(g.espnEventId) !== String(eventId));
+}
+
 function scoreGameAgainstEvent(g, item) {
+  // Same two teams more than 3 days from this game's kickoff is another meeting (Week 14 rematches).
+  var evMs = item && item.ev && item.ev.date ? new Date(item.ev.date).getTime() : NaN;
+  var kickMs = g && g.kickoffIso ? new Date(g.kickoffIso).getTime() : NaN;
+  if (Math.abs(evMs - kickMs) > 3 * 86400000) return { score: 0, flipped: false };
   var aa = teamMatchScore(g.away, item.away), hh = teamMatchScore(g.home, item.home);
   var ah = teamMatchScore(g.away, item.home), ha = teamMatchScore(g.home, item.away);
   if (aa && hh) return { score: 10 + aa + hh, flipped: false };

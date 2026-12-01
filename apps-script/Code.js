@@ -2249,6 +2249,8 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
     var bestMatch = null;
     for (var j = 0; j < events.length; j++) {
       var item = events[j];
+      // Same two teams more than 3 days from this game's kickoff is another meeting (a rematch).
+      if (g.kickoffIso && item.ev.date && Math.abs(new Date(item.ev.date).getTime() - new Date(g.kickoffIso).getTime()) > 3 * 86400000) continue;
       var mScore = scoreBotGameAgainstEvent(g, item.away, item.home);
       if (mScore.score >= 9 && (!bestMatch || mScore.score > bestMatch.score)) {
         bestMatch = { item: item, flipped: mScore.flipped, score: mScore.score };

@@ -894,3 +894,12 @@ test("a pick receipt covering a 10-game slate is accepted", () => {
   assert.strictEqual(r.matchedCount, 10);
   assert.ok(h.ctx.minGamesFor_(games) <= 10);
 });
+
+test("a rematch from last week is not taken as this week's game (Week 14 Louisiana Tech at Georgia Southern)", () => {
+  const games = [{ id: 1, away: "Arizona", awayCode: "Arizona", home: "Texas Tech", homeCode: "TTech", kickoffIso: "2026-12-05T00:00Z" }];
+  const board = espnBoard(games, "post", "2026-11-28T20:00Z"); // last week's final
+  const h = loadBot({ cloud: baseCloud({ currentWeek: 14, customGames: games }), espnBody: board });
+  h.ctx.syncEspnLiveStateToFirestore(true);
+  const w = weekStateWrites(h).pop();
+  assert.ok(!w || !w.games["1"] || !w.games["1"].completed, "last week's final is not this week's result");
+});

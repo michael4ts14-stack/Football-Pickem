@@ -615,6 +615,7 @@ function applyRemoteCloudData(data, sourceLabel) {
         var gCheck = findGameById(lsKey);
         if (!gCheck || !incomingLs) continue;
         if (incomingLs.matchupKey && incomingLs.matchupKey !== gameMatchupKey(gCheck)) continue;
+        if (isOtherEspnEvent(gCheck, incomingLs.eventId)) continue;
         var existingLs = LIVE_SCORES[lsKey];
         if (incomingLs.completed || incomingLs.inProgress) {
           if (!existingLs || (!existingLs.completed && !existingLs.inProgress) || incomingLs.completed) {
