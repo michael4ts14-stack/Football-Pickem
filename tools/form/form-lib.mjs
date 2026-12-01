@@ -157,6 +157,19 @@ function tiebreakerGameFor(title, slateGames) {
   return hits.length === 1 ? hits[0] : null;
 }
 
+// The slate with each team code set to the form's exact answer text, or null when nothing changes.
+// Receipts and the picks spreadsheet carry that text ("JSU"), not the team name.
+export function slateWithFormCodes(slateGames, formGames) {
+  let changed = false;
+  const out = slateGames.map((g) => {
+    const c = formGames[String(g.id)] && formGames[String(g.id)].choices;
+    if (!c || (c.away === g.awayCode && c.home === g.homeCode)) return g;
+    changed = true;
+    return { ...g, awayCode: c.away, homeCode: c.home };
+  });
+  return changed ? out : null;
+}
+
 // Pre-filled viewform link. picks: { gameId: "away" | "home" }. Returns { url, missing, unmapped }.
 export function buildPrefillUrl(formDoc, { name, picks, tiebreaker }) {
   const params = new URLSearchParams();

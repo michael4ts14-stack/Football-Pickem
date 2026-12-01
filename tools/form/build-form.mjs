@@ -9,7 +9,7 @@
 //   node tools/form/build-form.mjs [--dry-run] [--out file.json] [--form <viewform url>]
 import { writeFileSync } from "node:fs";
 import { readDoc, patchDoc, initFirestoreAuth } from "../lib/firestore-rest.mjs";
-import { fbDataFromHtml, parseFormData, matchFormToSlate } from "./form-lib.mjs";
+import { fbDataFromHtml, parseFormData, matchFormToSlate, slateWithFormCodes } from "./form-lib.mjs";
 
 const POOL_PAGE = "https://separatedatturf.wordpress.com/college-pickem/";
 const args = process.argv.slice(2);
@@ -84,6 +84,11 @@ async function main() {
     const g = slate.find((x) => parseInt(x.id, 10) === tbId);
     await patchDoc("pickem_v14/shared_state", { tiebreakerGameId: tbId, tiebreakerGame: `${g.away} at ${g.home}` });
     log(`Tiebreaker game set to #${tbId} ${g.away} at ${g.home}`);
+  }
+  const recoded = doc.weekMismatch ? null : slateWithFormCodes(slate, match.games);
+  if (recoded) {
+    await patchDoc("pickem_v14/shared_state", { customGames: recoded });
+    log("Team codes set to the form's answer text");
   }
   // Saved either way (the app shows what's missing), but a red run emails the owner (B112).
   if (!requiresSignIn && !doc.weekMismatch && doc.matchedCount < slate.length) {

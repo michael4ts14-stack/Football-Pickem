@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseFormData, splitMatchupTitle, matchFormToSlate, buildPrefillUrl } from "../../tools/form/form-lib.mjs";
+import { parseFormData, splitMatchupTitle, matchFormToSlate, buildPrefillUrl, slateWithFormCodes } from "../../tools/form/form-lib.mjs";
 
 const fb = JSON.parse(readFileSync(new URL("./fixtures/form-week9.json", import.meta.url)));
 const slate = JSON.parse(readFileSync(new URL("./fixtures/slate-week9.json", import.meta.url)));
@@ -106,4 +106,16 @@ test("the Week 9 tiebreaker question points at Florida vs. Georgia", () => {
   const g = slate.games.find((x) => String(x.id) === m.tiebreakerGameId);
   assert.ok(g && /Florida/.test(g.away + g.home) && /Georgia/.test(g.away + g.home));
   assert.equal(m.tiebreakerOu, 56.5);
+});
+
+test("the slate gets the form's exact answer text as team codes (receipts and pick sheets use it)", () => {
+  const fb14 = JSON.parse(readFileSync(new URL("./fixtures/form-week14.json", import.meta.url)));
+  const slate14 = JSON.parse(readFileSync(new URL("./fixtures/slate-week14.json", import.meta.url)));
+  const m = matchFormToSlate(parseFormData(fb14), slate14.games);
+  const fixed = slateWithFormCodes(slate14.games, m.games);
+  assert.equal(fixed[0].awayCode, "JSU");
+  assert.equal(fixed[1].awayCode, "LaTech");
+  assert.equal(fixed[3].homeCode, "Boise");
+  assert.equal(fixed[0].away, "Jacksonville State", "names are untouched");
+  assert.equal(slateWithFormCodes(fixed, m.games), null, "nothing to change the second time");
 });
