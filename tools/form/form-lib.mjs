@@ -115,7 +115,11 @@ export function matchFormToSlate(form, slateGames) {
       continue;
     }
     const q = hits[0];
-    const s0 = sideForChoice(q.choices[0], g), s1 = sideForChoice(q.choices[1], g);
+    let s0 = sideForChoice(q.choices[0], g), s1 = sideForChoice(q.choices[1], g);
+    // The title already names both teams, so one sure choice settles the other ("JSU" / "Liberty").
+    const other = (s) => (s === "away" ? "home" : "away");
+    if (s0 && !s1) s1 = other(s0);
+    else if (s1 && !s0) s0 = other(s1);
     if (!s0 || !s1 || s0 === s1) {
       unmatchedGames.push({ gameId: String(g.id), matchup: `${g.away} at ${g.home}`, reason: `answer choices "${q.choices.join('" / "')}" don't map to the two teams` });
       continue;
@@ -130,13 +134,27 @@ export function matchFormToSlate(form, slateGames) {
   const unmatchedQuestions = gameQs.filter((q) => !used.has(q.entry)).map((q) => q.title);
   const name = form.questions.find((q) => q.type === 0 && NAME_QUESTION_RE.test(q.title));
   const tb = form.questions.find((q) => (q.type === 0 || q.type === 1) && (TIEBREAKER_RE.test(q.title) || TIEBREAKER_RE.test(q.description)));
+  const tbGame = tb ? tiebreakerGameFor(tb.title, slateGames) : null;
   return {
     games,
+    tiebreakerGameId: tbGame ? String(tbGame.id) : null,
+    tiebreakerOu: tb ? (parseFloat((tb.title.match(/over\s*\/\s*under:?\s*(\d+(?:\.\d+)?)/i) || [])[1]) || null) : null,
     unmatchedGames,
     unmatchedQuestions,
     nameQuestion: name ? { entry: name.entry, title: name.title, hint: name.description } : null,
     tiebreakerQuestion: tb ? { entry: tb.entry, title: tb.title, hint: tb.description } : null,
   };
+}
+
+// "PICK THE SCORE: / SEC Championship / #3 Texas / #1 Georgia (-9.5) / Over/Under: 44.5" -> that slate game.
+function tiebreakerGameFor(title, slateGames) {
+  const rest = String(title || "").split(/\n/).filter((l) => !/pick the score|over\s*\/\s*under/i.test(l)).join("\n");
+  const t = splitMatchupTitle(rest);
+  if (!t) return null;
+  const hits = slateGames.filter((g) =>
+    (teamMatches(t.first, g.away, g.awayCode) && teamMatches(t.second, g.home, g.homeCode)) ||
+    (teamMatches(t.first, g.home, g.homeCode) && teamMatches(t.second, g.away, g.awayCode)));
+  return hits.length === 1 ? hits[0] : null;
 }
 
 // Pre-filled viewform link. picks: { gameId: "away" | "home" }. Returns { url, missing, unmapped }.

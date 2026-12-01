@@ -1,0 +1,74 @@
+{
+ "games": [
+  {
+   "id": 1,
+   "away": "Jacksonville State",
+   "awayCode": "JacksSt",
+   "home": "Liberty",
+   "homeCode": "Liberty"
+  },
+  {
+   "id": 2,
+   "away": "Louisiana Tech",
+   "awayCode": "LouiTech",
+   "home": "Georgia Southern",
+   "homeCode": "GaSo"
+  },
+  {
+   "id": 3,
+   "away": "Texas Tech",
+   "awayCode": "TTech",
+   "home": "Utah",
+   "homeCode": "Utah"
+  },
+  {
+   "id": 4,
+   "away": "San Diego State",
+   "awayCode": "SDSt",
+   "home": "Boise State",
+   "homeCode": "BoiseSt"
+  },
+  {
+   "id": 5,
+   "away": "North Dakota State",
+   "awayCode": "NDSU",
+   "home": "New Mexico",
+   "homeCode": "UNM"
+  },
+  {
+   "id": 6,
+   "away": "Wake Forest",
+   "awayCode": "Wake",
+   "home": "Miami",
+   "homeCode": "Miami"
+  },
+  {
+   "id": 7,
+   "away": "Toledo",
+   "awayCode": "Toledo",
+   "home": "Buffalo",
+   "homeCode": "Buffalo"
+  },
+  {
+   "id": 8,
+   "away": "Texas",
+   "awayCode": "Texas",
+   "home": "Georgia",
+   "homeCode": "Georgia"
+  },
+  {
+   "id": 9,
+   "away": "Indiana",
+   "awayCode": "Indiana",
+   "home": "UCLA",
+   "homeCode": "UCLA"
+  },
+  {
+   "id": 10,
+   "away": "North Texas",
+   "awayCode": "UNT",
+   "home": "Texas-San Antonio",
+   "homeCode": "UTSA"
+  }
+ ]
+}

@@ -512,6 +512,10 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
             deletedPicksByMember: {}, // "picks cleared" flags belong to the outgoing week
             scrapedAt: new Date().toISOString()
           };
+          // Last week's tiebreaker id would point at a wrong game; null lets the form job fill it in.
+          var tbNew = scrapedGames.filter(function(g) { return g.isTiebreaker; })[0];
+          rollPatch.tiebreakerGameId = tbNew ? tbNew.id : null;
+          rollPatch.tiebreakerGame = tbNew ? (tbNew.away + " at " + tbNew.home) : null;
           if (!archivedToCollection) rollPatch.weekArchives = existingArchives;
           var seasonSaved = true;
           if (startsSeason) {
@@ -1318,11 +1322,13 @@ function scrapeGoogleFormGames(formUrl) {
     var data = JSON.parse(match[1]);
     var questions = (data[1] && data[1][1]) ? data[1][1] : [];
     var games = [];
+    var tbTitle = "";
 
     // One form question = one game: title "Away 6-1\nat Home 6-1 (-3.5)" (or "vs." for a
     // neutral site) and two answer choices that are the pool's team codes ("Arizona", "TTech").
     for (var i = 0; i < questions.length; i++) {
       var qTitle = questions[i][1] ? String(questions[i][1]).trim() : "";
+      if (/pick the score|tie-?breaker/i.test(qTitle)) { tbTitle = qTitle; continue; }
       var titleLines = qTitle.split(/\r?\n/).map(function(l) { return l.trim(); }).filter(Boolean);
       if (titleLines.length < 2) continue;
       var parsed = buildGamesArrayFromLines(titleLines);
@@ -1345,6 +1351,7 @@ function scrapeGoogleFormGames(formUrl) {
       }
       games.push(game);
     }
+    markFormTiebreaker_(tbTitle, games);
     return games;
   } catch (e) {
     botLog_("Form scrape error: " + e.message);
@@ -1352,10 +1359,30 @@ function scrapeGoogleFormGames(formUrl) {
   }
 }
 
+// The form's "PICK THE SCORE:\nSEC Championship\n#3 Texas\n#1 Georgia (-9.5)\nOver/Under: 44.5"
+// question names the official tiebreaker game: flag it and keep its over/under.
+function markFormTiebreaker_(title, games) {
+  var lines = String(title || "").split(/\r?\n/).filter(function(l) { return l.trim() && !/pick the score|over\s*\/\s*under/i.test(l); });
+  var clean = function(s) { return String(s || "").replace(/\([^)]*\)/g, " ").replace(/#\d+/g, " ").replace(/\b\d+-\d+\b/g, " ").toLowerCase().replace(/[^a-z0-9]/g, ""); };
+  var one = lines.join(" ").match(/^(.*?)\s+(?:at|vs\.?|@)\s+(.*)$/i);
+  var pair = one ? [one[1], one[2]] : lines.slice(-2);
+  if (pair.length !== 2) return;
+  var a = clean(pair[0]), b = clean(pair[1]);
+  var hits = games.filter(function(g) {
+    var ga = clean(g.away), gh = clean(g.home);
+    return (ga === a && gh === b) || (ga === b && gh === a);
+  });
+  if (hits.length !== 1) return;
+  hits[0].isTiebreaker = true;
+  var ou = String(title).match(/over\s*\/\s*under:?\s*(\d+(?:\.\d+)?)/i);
+  if (ou) hits[0].ouTotal = parseFloat(ou[1]);
+}
+
 // "Friday, 11/27 - 8:00 FOX" -> "Fri 11/27 8:00 PM FOX". The form leaves out AM/PM; college kickoffs
 // at 11 are morning games and 12 through 10 are afternoon or night.
 function normalizeFormKick_(desc) {
-  var m = String(desc || "").match(/^\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s*(\d{1,2}\/\d{1,2})?\s*[-–]?\s*(\d{1,2}):(\d{2})\s*([AP]M)?\s*(.*)$/i);
+  // Neutral-site games add a venue line ("Bank of America Stadium (Charlotte, NC)"); the kickoff is line 1.
+  var m = String(desc || "").split(/\r?\n/)[0].match(/^\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s*(\d{1,2}\/\d{1,2})?\s*[-–]?\s*(\d{1,2}):(\d{2})\s*([AP]M)?\s*(.*)$/i);
   if (!m) return desc;
   var hr = parseInt(m[3], 10);
   var ampm = m[5] ? m[5].toUpperCase() : (hr === 11 ? "AM" : "PM");

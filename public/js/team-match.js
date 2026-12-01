@@ -661,10 +661,9 @@ function sanitizeStateForActiveSlate() {
         }
         cleanedAny = true;
       }
-      var cleanAwCode = getCleanTeamCode(g.away, g.awayCode);
-      var cleanHmCode = getCleanTeamCode(g.home, g.homeCode);
-      if (g.awayCode !== cleanAwCode) { g.awayCode = cleanAwCode; cleanedAny = true; }
-      if (g.homeCode !== cleanHmCode) { g.homeCode = cleanHmCode; cleanedAny = true; }
+      // Codes from the official form are its exact answer text (the form job matches on them); only fill gaps.
+      if (!g.awayCode) { g.awayCode = getCleanTeamCode(g.away); cleanedAny = true; }
+      if (!g.homeCode) { g.homeCode = getCleanTeamCode(g.home); cleanedAny = true; }
       var aRank = TEAM_RANKS[g.away] || null;
       var hRank = TEAM_RANKS[g.home] || null;
       var aClean = (g.awayRec || "").replace(/#\d+\s*•?\s*/g, "").trim();

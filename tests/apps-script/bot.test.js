@@ -693,6 +693,7 @@ test("form kickoff text gets AM/PM and the right window", () => {
   assert.strictEqual(h.ctx.normalizeFormKick_("Saturday, 11/28 - 8:00 FOX"), "Sat 11/28 8:00 PM FOX");
   assert.strictEqual(h.ctx.normalizeFormKick_("Saturday, 11/28 - 2:30 PM ESPN"), "Sat 11/28 2:30 PM ESPN");
   assert.strictEqual(h.ctx.normalizeFormKick_("TBD"), "TBD");
+  assert.strictEqual(h.ctx.normalizeFormKick_("Saturday, 12/5 - 11:00 ABC\nBank of America Stadium (Charlotte, NC)"), "Sat 12/5 11:00 AM ABC", "neutral-site venue line");
   const win = (k) => h.ctx.buildGamesArrayFromLines(["Away 5-6", "at Home 7-4 (-3.5)", k])[0].cstWindow;
   assert.strictEqual(win("Sat 11/28 11:00 AM ABC"), "11:00 AM CST Window");
   assert.strictEqual(win("Sat 11/28 2:00 PM CW"), "2:30 PM CST Window");
@@ -859,6 +860,30 @@ test("a 10-game championship-week form is read and rolls the pool over", () => {
   const w = sharedStateWrites(h).find((x) => x.currentWeek === 14);
   assert.ok(w, "rolled over to Week 14");
   assert.strictEqual(w.customGames.length, 10);
+  assert.strictEqual(w.tiebreakerGameId, null, "no tiebreaker question: last week's game id is cleared");
+});
+
+function formHtmlWithTb(titles, tbTitle) {
+  const html = formHtml(titles);
+  const data = JSON.parse(html.slice(html.indexOf("= ") + 2, html.lastIndexOf(";</script>")));
+  data[1][1].push([99, tbTitle, "** TIE-BREAKER **", 0, [[777, null, 0]]]);
+  return "<script>var FB_PUBLIC_LOAD_DATA_ = " + JSON.stringify(data) + ";</script>";
+}
+
+test("the form's PICK THE SCORE question sets the tiebreaker game and its over/under", () => {
+  const tb = "PICK THE SCORE:\nSEC Championship\n#3 Texas\n#1 Georgia (-9.5)\nOver/Under: 44.5";
+  const h = loadBot({ cloud: baseCloud(), extraFetch: (u) => (u.indexOf("docs.google.com/forms") !== -1 ? require("./harness").makeResponse(200, formHtmlWithTb(CHAMP_TITLES, tb)) : null) });
+  const games = h.ctx.scrapeGoogleFormGames("https://docs.google.com/forms/d/e/abc/viewform");
+  assert.strictEqual(games.length, 5, "the tiebreaker question is not a game");
+  const tbGames = games.filter((g) => g.isTiebreaker);
+  assert.strictEqual(tbGames.length, 1);
+  assert.strictEqual(tbGames[0].away + " at " + tbGames[0].home, "Texas at Georgia");
+  assert.strictEqual(tbGames[0].ouTotal, 44.5);
+  const old = "PICK THE SCORE:\n#17 Florida vs. #3 Georgia (-10.5)\nOver/Under: 56.5";
+  const h2 = loadBot({ cloud: baseCloud(), extraFetch: (u) => (u.indexOf("docs.google.com/forms") !== -1 ? require("./harness").makeResponse(200, formHtmlWithTb(["#17 Florida 5-2\nvs. #3 Georgia 6-1 (-10.5)"].concat(CHAMP_TITLES), old)) : null) });
+  const g2 = h2.ctx.scrapeGoogleFormGames("https://docs.google.com/forms/d/e/abc/viewform").filter((g) => g.isTiebreaker);
+  assert.strictEqual(g2.length, 1);
+  assert.strictEqual(g2[0].home, "Georgia");
 });
 
 test("a pick receipt covering a 10-game slate is accepted", () => {

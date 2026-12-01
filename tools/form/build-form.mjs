@@ -35,7 +35,7 @@ async function findFormUrl() {
 async function main() {
   const authed = await initFirestoreAuth();
   log(authed ? "Firestore: service account" : "Firestore: unauthenticated");
-  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames"]);
+  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames", "tiebreakerGameId"]);
   const week = (shared && parseInt(shared.currentWeek, 10)) || 0;
   const slate = (shared && shared.customGames) || [];
   if (!week || !slate.length) throw new Error("shared_state has no currentWeek/customGames");
@@ -63,6 +63,8 @@ async function main() {
     collectsEmails: requiresSignIn ? null : /name="emailAddress"/.test(page.text),
     nameQuestion: match.nameQuestion,
     tiebreakerQuestion: match.tiebreakerQuestion,
+    tiebreakerGameId: match.tiebreakerGameId,
+    tiebreakerOu: match.tiebreakerOu,
     games: match.games,
     unmatchedGames: match.unmatchedGames,
     unmatchedQuestions: match.unmatchedQuestions,
@@ -76,6 +78,13 @@ async function main() {
   if (DRY) { log("Dry run: not writing to Firestore"); return; }
   await patchDoc(`live_games/week_${week}_form`, doc);
   log(`Wrote live_games/week_${week}_form`);
+  // The form's "PICK THE SCORE" game is the official tiebreaker; without it the app guessed (Week 14 picked game 10).
+  const tbId = parseInt(match.tiebreakerGameId, 10);
+  if (tbId && !doc.weekMismatch && tbId !== parseInt(shared.tiebreakerGameId, 10)) {
+    const g = slate.find((x) => parseInt(x.id, 10) === tbId);
+    await patchDoc("pickem_v14/shared_state", { tiebreakerGameId: tbId, tiebreakerGame: `${g.away} at ${g.home}` });
+    log(`Tiebreaker game set to #${tbId} ${g.away} at ${g.home}`);
+  }
   // Saved either way (the app shows what's missing), but a red run emails the owner (B112).
   if (!requiresSignIn && !doc.weekMismatch && doc.matchedCount < slate.length) {
     throw new Error(`Only ${doc.matchedCount} of ${slate.length} games matched the official form; Send picks can't fill the rest.`);

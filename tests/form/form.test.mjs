@@ -86,3 +86,24 @@ test("week 13 one-team-per-line titles: all 26 games and both teams map", () => 
   assert.deepEqual(m.games["3"].choices, { away: "Florida", home: "FSU" });
   assert.deepEqual(m.games["4"].choices, { away: "Texas", home: "TA&M" });
 });
+
+// Week 14 (2026): the app had renamed JSU -> "JacksSt" and LaTech -> "LouiTech", and the job left
+// Jacksonville State and San Diego State unmatched. The tiebreaker game was never recorded.
+test("Championship Week: every game maps, even when the slate's team codes differ from the form", () => {
+  const fb14 = JSON.parse(readFileSync(new URL("./fixtures/form-week14.json", import.meta.url)));
+  const slate14 = JSON.parse(readFileSync(new URL("./fixtures/slate-week14.json", import.meta.url)));
+  const m = matchFormToSlate(parseFormData(fb14), slate14.games);
+  assert.deepEqual(m.unmatchedGames, []);
+  assert.equal(Object.keys(m.games).length, 10);
+  assert.deepEqual(m.games["1"].choices, { away: "JSU", home: "Liberty" });
+  assert.deepEqual(m.games["4"].choices, { away: "SDSt", home: "Boise" });
+  assert.equal(m.tiebreakerGameId, "8", "SEC Championship, Texas at Georgia");
+  assert.equal(m.tiebreakerOu, 44.5);
+});
+
+test("the Week 9 tiebreaker question points at Florida vs. Georgia", () => {
+  const m = matchFormToSlate(parseFormData(fb), slate.games);
+  const g = slate.games.find((x) => String(x.id) === m.tiebreakerGameId);
+  assert.ok(g && /Florida/.test(g.away + g.home) && /Georgia/.test(g.away + g.home));
+  assert.equal(m.tiebreakerOu, 56.5);
+});
