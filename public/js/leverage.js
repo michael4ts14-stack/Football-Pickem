@@ -2,7 +2,8 @@
 // FEATURE A: POOL-WIDE PICK OWNERSHIP % & LEVERAGE CALCULATOR
 // ============================================================================
 function getGamePoolOwnership(g) {
-  if (!g) return { awayCount: 0, homeCount: 0, total: 0, awayPct: 50, homePct: 50, awayLev: 0, homeLev: 0, isHighLeverage: false, bestLevTeam: "", bestLevEdge: 0, sourceLabel: "Model" };
+  // A playoff bracket game has no away/home split: most picks are teams not in it (yet).
+  if (!g || g.choices) return { awayCount: 0, homeCount: 0, total: 0, awayPct: 50, homePct: 50, awayLev: 0, homeLev: 0, isHighLeverage: false, bestLevTeam: "", bestLevEdge: 0, sourceLabel: "Model" };
   var awayCount = 0, homeCount = 0;
   var pmList = (state.poolMembers && Array.isArray(state.poolMembers)) ? state.poolMembers : [];
   for (var i = 0; i < pmList.length; i++) {
