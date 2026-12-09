@@ -63,7 +63,7 @@ function cmPickCell(picks, g) {
   var isAway = isSameTeamPick(pick, g.away, g);
   var pts = getGamePickPts(g, isAway);
   var grade = gradeOfPick(pick, g);
-  return { isAway: isAway, pts: pts, grade: grade, code: isAway ? g.awayCode : g.homeCode };
+  return { isAway: isAway, pts: pts, grade: grade, code: pickCodeFor(pick, g) };
 }
 
 var CM_GRADE_DOT = { win: "🟢", loss: "🔴", push: "⚪", live: "🟡", pending: "⏳" };
@@ -325,7 +325,8 @@ function cmMsGameHtml(rows) {
     rows.forEach(function(r) {
       var pick = getResolvedPickForGame(r.picks, g, false);
       if (!pick) return;
-      (isSameTeamPick(pick, g.away, g) ? away : home).push(r.name);
+      if (isSameTeamPick(pick, g.away, g)) away.push(r.name);
+      else if (isSameTeamPick(pick, g.home, g)) home.push(r.name); // a playoff pick already out is neither
     });
     var n = away.length + home.length;
     var aPct = n ? Math.round(away.length / n * 100) : 0;

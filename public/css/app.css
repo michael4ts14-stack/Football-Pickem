@@ -301,6 +301,9 @@ body.simple-ui-mode #flt-sway, body.simple-ui-mode #flt-diffs { display: none; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
 
 .pick-card-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+/* Bowl Season playoff games: any number of bracket choices, wrapping two per row. */
+.bracket-note { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); }
+.pick-card-teams.is-bracket > .bracket-note { grid-column: 1 / -1; margin: 0; }
 .team-pick {
   position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; min-width: 0; padding: 10px;
   background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);

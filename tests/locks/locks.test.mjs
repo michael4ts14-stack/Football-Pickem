@@ -51,3 +51,11 @@ test("a commissioner's locks for this week are left alone; last week's or incomp
   assert.equal(locksAreCurrent({ week: 10 }, 10), false);
   assert.equal(locksAreCurrent(null, 10), false);
 });
+
+test("Bowl Season: picks are due before the first bowl, not in the middle week of the six", () => {
+  const first = Date.parse("2026-12-15T22:30:00Z"), later = [Date.parse("2026-12-26T17:00:00Z"), Date.parse("2027-01-01T21:00:00Z"), Date.parse("2027-01-26T00:30:00Z")];
+  const mon = { deadlineConfig: { day: "Mon", time: "21:00" }, postseason: true };
+  assert.equal(new Date(deadlineMs([first, ...later], mon)).toISOString(), "2026-12-15T03:00:00.000Z", "Monday 12/14 9 PM Central");
+  assert.equal(deadlineMs([first, ...later], { postseason: true }), first, "a Friday setting is cut back to the first kickoff");
+  assert.ok(deadlineMs([first, ...later]) > first, "regular weeks still use the median kickoff");
+});

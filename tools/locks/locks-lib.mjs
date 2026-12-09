@@ -17,7 +17,8 @@ export function deadlineMs(kicksMs, cfg = {}) {
   const time = /^\d{1,2}:\d{2}$/.test(d.time || "") ? d.time : "21:00";
   const tz = d.tz || "America/Chicago";
   const sorted = [...kicksMs].sort((a, b) => a - b);
-  const k = wallClock(sorted[Math.floor(sorted.length / 2)], tz);
+  // Bowl Season (cfg.postseason): six weeks of games, all due before the first one.
+  const k = wallClock(cfg.postseason ? sorted[0] : sorted[Math.floor(sorted.length / 2)], tz);
   const [h, m] = time.split(":").map(Number);
   const target = Date.UTC(k.y, k.mo - 1, k.d + DAYS.indexOf(day) - k.dayIdx, h, m);
   let ms = target;
@@ -25,7 +26,7 @@ export function deadlineMs(kicksMs, cfg = {}) {
     const w = wallClock(ms, tz);
     ms += target - Date.UTC(w.y, w.mo - 1, w.d, w.hr, w.min);
   }
-  return ms;
+  return cfg.postseason ? Math.min(ms, sorted[0]) : ms;
 }
 
 // Kickoff per game id: the slate's own time, else the ESPN event with this exact pair of teams.

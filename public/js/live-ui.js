@@ -46,6 +46,8 @@ function liveResultFor(pick, g, ls) {
   // Returns { word, cls } for your pick on this game, or null when there is nothing to grade yet.
   if (!pick || !ls || !(ls.inProgress || ls.completed)) return null;
   var pickedAway = isSameTeamPick(pick, g.away, g);
+  // A playoff pick whose team was knocked out earlier isn't either side of this game.
+  if (!pickedAway && !isSameTeamPick(pick, g.home, g)) return { word: "Out", cls: "is-loss" };
   var mine = pickedAway ? ls.awayScore : ls.homeScore;
   var theirs = pickedAway ? ls.homeScore : ls.awayScore;
   var pts = getGamePickPts(g, pickedAway);

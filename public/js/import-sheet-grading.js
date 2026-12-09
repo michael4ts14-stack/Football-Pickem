@@ -47,6 +47,10 @@ function resolveSheetTeamFromCell(cellVal, gameObj) {
   var norm = normalizeTeamKey(cellVal);
   if (!norm) return null;
 
+  if (gameObj && gameObj.choices) { // playoff bracket game: any of its answers
+    var chosen = choicePickTeam(cellVal, gameObj);
+    if (chosen) return chosen;
+  }
   if (gameObj) {
     var aKey = normalizeTeamKey(gameObj.away);
     var hKey = normalizeTeamKey(gameObj.home);
@@ -81,10 +85,83 @@ function getResolvedPickForGame(picksMap, g, allowFallbackToRec) {
   }
   if (raw) {
     if (raw === g.away || raw === g.home) return raw;
+    var chosen = choicePickTeam(raw, g);
+    if (chosen) return chosen;
     var resolved = resolveSheetTeamFromCell(raw, g);
     if (resolved && typeof resolved === "string") return resolved;
   }
   return null;
+}
+
+// ---------- Playoff bracket games (Bowl Season) ----------
+// A bracket game (g.choices) takes any team among its answers, by name or the form's code.
+function choicePickTeam(raw, g) {
+  if (!g || !g.choices || !raw) return null;
+  var k = normalizeTeamKey(raw);
+  for (var i = 0; i < g.choices.length; i++) {
+    var c = g.choices[i];
+    if (raw === c.team || (k && (k === normalizeTeamKey(c.team) || k === normalizeTeamKey(c.code)))) return c.team;
+  }
+  return null;
+}
+
+// Teams this picks map may take in bracket game g: a seeded team, or your own pick in each game
+// that feeds it (pick Indiana over BYU and your Peach Bowl choices are Indiana or Georgia).
+function bracketOptionsFor(g, picksMap) {
+  if (!g || !g.choices) return null;
+  if (!g.slots) return g.choices.map(function(c) { return c.team; });
+  var out = [];
+  for (var i = 0; i < g.slots.length; i++) {
+    var sl = g.slots[i];
+    var t = sl.feed ? getResolvedPickForGame(picksMap || {}, findGameById(sl.feed), false) : sl.team;
+    var hit = t ? choicePickTeam(t, g) : null;
+    if (hit && out.indexOf(hit) === -1) out.push(hit);
+  }
+  return out;
+}
+
+// Removes bracket picks that no longer follow the earlier picks (changed Indiana to BYU: a
+// Peach Bowl pick of Indiana goes, and so on up the bracket). Feeders come first in the slate.
+// Returns how many picks were removed.
+function pruneBracketPicks(picksMap) {
+  if (!picksMap) return 0;
+  var removed = 0;
+  for (var i = 0; i < GAMES.length; i++) {
+    var g = GAMES[i];
+    if (!g.slots) continue;
+    var pick = getResolvedPickForGame(picksMap, g, false);
+    if (pick && bracketOptionsFor(g, picksMap).indexOf(pick) === -1) {
+      delete picksMap[g.id]; delete picksMap[String(g.id)]; delete picksMap["#" + g.id];
+      removed++;
+    }
+  }
+  return removed;
+}
+
+// Auto-fill picks g.away or g.home, which in an open bracket game is a placeholder ("Rose Bowl
+// winner"). Puts an allowed team there instead: the suggested pick if allowed, else the first.
+function fillBracketPicks(picksMap) {
+  for (var i = 0; i < GAMES.length; i++) {
+    var g = GAMES[i];
+    if (!g.choices) continue;
+    var opts = bracketOptionsFor(g, picksMap);
+    var pick = getResolvedPickForGame(picksMap, g, false);
+    if (pick && opts.indexOf(pick) !== -1) continue;
+    delete picksMap["#" + g.id];
+    var team = opts.indexOf(g.rec) !== -1 ? g.rec : opts[0];
+    if (team) picksMap[g.id] = team; else delete picksMap[g.id];
+  }
+}
+
+// The form's short code for a pick. A bracket pick may be neither side of the game yet.
+function pickCodeFor(pick, g) {
+  if (g.choices) for (var i = 0; i < g.choices.length; i++) if (isSameTeamPick(pick, g.choices[i].team, g)) return g.choices[i].code;
+  return isSameTeamPick(pick, g.away, g) ? g.awayCode : g.homeCode;
+}
+
+// True when picking in g can change what a later bracket game allows.
+function feedsBracketGame(g) {
+  return !!g && GAMES.some(function(x) { return x.slots && x.slots.some(function(sl) { return String(sl.feed) === String(g.id); }); });
 }
 
 function isSameTeamPick(teamA, teamB, g) {
@@ -126,6 +203,7 @@ function gradeOfPick(pick, g) {
   return isSameTeamPick(a > h ? g.away : g.home, pick, g) ? "win" : "loss";
 }
 
+var DP_MAX_PTS = 240; // Bowl Season: 47 games, playoff rounds worth up to 4x
 function gradePickMap(picksMap, allowFallbackToRec, computeDp) {
   var useFallback = (allowFallbackToRec === true);
   var ceiling = 0, ev = 0, dogs = 0, chalkCount = 0, count2x = 0, count3x = 0;
@@ -136,7 +214,7 @@ function gradePickMap(picksMap, allowFallbackToRec, computeDp) {
   var dp = null;
   if (computeDp) {
     dp = [];
-    for (var z = 0; z < 80; z++) dp[z] = 0;
+    for (var z = 0; z < DP_MAX_PTS; z++) dp[z] = 0;
     dp[0] = 1;
   }
 
@@ -188,11 +266,11 @@ function gradePickMap(picksMap, allowFallbackToRec, computeDp) {
 
     if (computeDp) {
       var nextDp = [];
-      for (var n = 0; n < 80; n++) nextDp[n] = 0;
-      for (var s = 0; s < 80; s++) {
+      for (var n = 0; n < DP_MAX_PTS; n++) nextDp[n] = 0;
+      for (var s = 0; s < DP_MAX_PTS; s++) {
         if (dp[s] > 0) {
           nextDp[s] += dp[s] * (1 - prob);
-          if (s + pts < 80) nextDp[s + pts] += dp[s] * prob;
+          if (s + pts < DP_MAX_PTS) nextDp[s + pts] += dp[s] * prob;
         }
       }
       dp = nextDp;

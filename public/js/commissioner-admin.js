@@ -418,6 +418,7 @@ function commishAutoSelectPlayerPicks(memberName, strategy) {
     state[pKey].picks[g.id] = pick;
     state[pKey].picks[String(g.id)] = pick;
   }
+  fillBracketPicks(state[pKey].picks);
   state[pKey]._manualEditsThisWeek = true;
 
   var pm = findPoolMemberByName(stdName);

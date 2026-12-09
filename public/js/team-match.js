@@ -608,7 +608,9 @@ function updateWeekBrandingUI() {
   // No floor: an unknown week stays unknown until the cloud says which week it is.
   var curWkNum = Math.max(parseInt(state.currentWeek, 10) || 0, parseWeekNumFromLabel(state.weekLabel));
   state.currentWeek = curWkNum;
-  state.weekLabel = curWkNum ? "Week " + curWkNum : "";
+  // A named week ("Bowl Season") keeps its name; otherwise "Week N".
+  var named = state.weekLabel && !parseWeekNumFromLabel(state.weekLabel) && curWkNum;
+  state.weekLabel = named ? state.weekLabel : (curWkNum ? "Week " + curWkNum : "");
   var brandEl = document.getElementById("sheet-title-brand");
   // A first visit has no saved week, so the built-in default would flash before the cloud's.
   var weekKnown = BOOTED_FROM_SAVED_STATE || (typeof CLOUD_HYDRATED !== "undefined" && CLOUD_HYDRATED);

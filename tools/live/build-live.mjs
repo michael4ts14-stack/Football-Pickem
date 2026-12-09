@@ -29,7 +29,7 @@ async function espn(path) {
 async function main() {
   const authed = await initFirestoreAuth();
   log(authed ? "Firestore: service account" : "Firestore: unauthenticated");
-  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames"]);
+  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames", "seasonType"]);
   const week = WEEK_ARG || (shared && parseInt(shared.currentWeek, 10)) || 0;
   const slate = ((shared && shared.customGames) || []).filter((g) => g && g.espnEventId);
   if (!week || !slate.length) { log("No week or no slate games with ESPN ids; nothing to do."); return; }
@@ -45,7 +45,8 @@ async function main() {
   }
 
   for (let round = 1; ; round++) {
-    const sb = await espn(`/scoreboard?groups=80&limit=300&week=${week}`);
+    // Bowl Season: every bowl and playoff game is on ESPN's postseason week 1.
+    const sb = await espn(`/scoreboard?groups=80&limit=300&${parseInt(shared.seasonType, 10) === 3 ? "seasontype=3&week=1" : `week=${week}`}`);
     const events = new Map(((sb && sb.events) || []).map((e) => [String(e.id), e]));
     const now = Date.now();
     const toFetch = [];

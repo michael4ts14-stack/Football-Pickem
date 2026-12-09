@@ -1,0 +1,752 @@
+{
+ "games": [
+  {
+   "id": 1,
+   "away": "Kennesaw State",
+   "awayCode": "KennSt",
+   "home": "Tulsa",
+   "homeCode": "Tulsa",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Tue 12/15 4:30 PM ESPN"
+  },
+  {
+   "id": 2,
+   "away": "Buffalo",
+   "awayCode": "Buffalo",
+   "home": "North Texas",
+   "homeCode": "UNT",
+   "bowl": "Frisco Football Classic",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Tue 12/15 8:00 PM ESPN"
+  },
+  {
+   "id": 3,
+   "away": "South Alabama",
+   "awayCode": "USA",
+   "home": "Fresno State",
+   "homeCode": "Fresno",
+   "bowl": "San Juan Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Wed 12/16 6:30 PM CBSSN"
+  },
+  {
+   "id": 4,
+   "away": "UConn",
+   "awayCode": "UConn",
+   "home": "Florida Atlantic",
+   "homeCode": "FAU",
+   "bowl": "Boca Raton Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Fri 12/18 10:00 AM ESPN"
+  },
+  {
+   "id": 5,
+   "away": "Cincinnati",
+   "awayCode": "Cincy",
+   "home": "Alabama",
+   "homeCode": "Bama",
+   "bowl": "Gasparilla Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Fri 12/18 1:30 PM ESPN"
+  },
+  {
+   "id": 6,
+   "away": "Indiana",
+   "awayCode": "Indiana",
+   "home": "BYU",
+   "homeCode": "BYU",
+   "bowl": "CFP First Round",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Fri 12/18 7:00 PM ESPN"
+  },
+  {
+   "id": 7,
+   "away": "Iowa",
+   "awayCode": "Iowa",
+   "home": "Tennessee",
+   "homeCode": "Tenn",
+   "bowl": "CFP First Round",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/19 11:00 AM ABC"
+  },
+  {
+   "id": 8,
+   "away": "Boise State",
+   "awayCode": "Boise",
+   "home": "Texas",
+   "homeCode": "Texas",
+   "bowl": "CFP First Round",
+   "awayPts": 3,
+   "homePts": 1,
+   "kick": "Sat 12/19 2:30 PM TNT"
+  },
+  {
+   "id": 9,
+   "away": "Texas Tech",
+   "awayCode": "TTech",
+   "home": "Miami",
+   "homeCode": "Miami",
+   "bowl": "CFP First Round",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/19 6:30 PM TNT"
+  },
+  {
+   "id": 10,
+   "away": "Appalachian State",
+   "awayCode": "AppSt",
+   "home": "Middle Tennessee",
+   "homeCode": "MTSU",
+   "bowl": "Myrtle Beach Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Mon 12/21 10:00 AM ESPN"
+  },
+  {
+   "id": 11,
+   "away": "Western Michigan",
+   "awayCode": "WMich",
+   "home": "Texas State",
+   "homeCode": "TexSt",
+   "bowl": "Famous Idaho Potato Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Mon 12/21 1:30 PM ESPN"
+  },
+  {
+   "id": 12,
+   "away": "Delaware",
+   "awayCode": "Dela",
+   "home": "Miami (OH)",
+   "homeCode": "MiaOh",
+   "bowl": "Puerto Rico Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Tue 12/22 12:30 PM ESPN"
+  },
+  {
+   "id": 13,
+   "away": "Toledo",
+   "awayCode": "Toledo",
+   "home": "Georgia Southern",
+   "homeCode": "GaSo",
+   "bowl": "Cure Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Tue 12/22 4:00 PM ESPN"
+  },
+  {
+   "id": 14,
+   "away": "Arizona State",
+   "awayCode": "ArizSt",
+   "home": "Washington",
+   "homeCode": "Wash",
+   "bowl": "Independence Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Tue 12/22 7:30 PM ESPN"
+  },
+  {
+   "id": 15,
+   "away": "Louisiana",
+   "awayCode": "UL",
+   "home": "Jacksonville State",
+   "homeCode": "JSU",
+   "bowl": "New Orleans Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Wed 12/23 1:00 PM ESPN"
+  },
+  {
+   "id": 16,
+   "away": "Texas-San Antonio",
+   "awayCode": "UTSA",
+   "home": "Air Force",
+   "homeCode": "AFA",
+   "bowl": "Armed Forces Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Wed 12/23 4:30 PM ESPN"
+  },
+  {
+   "id": 17,
+   "away": "Stanford",
+   "awayCode": "Stan",
+   "home": "Oregon State",
+   "homeCode": "OregSt",
+   "bowl": "Poinsettia Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Wed 12/23 6:30 PM CW"
+  },
+  {
+   "id": 18,
+   "away": "Liberty",
+   "awayCode": "Liberty",
+   "home": "New Mexico",
+   "homeCode": "UNM",
+   "bowl": "Frisco Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Wed 12/23 8:00 PM ESPN"
+  },
+  {
+   "id": 19,
+   "away": "Wyoming",
+   "awayCode": "Wyom",
+   "home": "Tulane",
+   "homeCode": "Tulane",
+   "bowl": "New Mexico Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/24 1:30 PM ESPN"
+  },
+  {
+   "id": 20,
+   "away": "San Diego State",
+   "awayCode": "SDSt",
+   "home": "UNLV",
+   "homeCode": "UNLV",
+   "bowl": "Hawai'i Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/24 6:00 PM ESPN"
+  },
+  {
+   "id": 21,
+   "away": "Virginia",
+   "awayCode": "Virginia",
+   "home": "Northwestern",
+   "homeCode": "Nwest",
+   "bowl": "Pinstripe Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/26 11:00 AM ABC"
+  },
+  {
+   "id": 22,
+   "away": "James Madison",
+   "awayCode": "JMU",
+   "home": "Pittsburgh",
+   "homeCode": "Pitt",
+   "bowl": "Fenway Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/26 1:00 PM ESPN"
+  },
+  {
+   "id": 23,
+   "away": "Illinois",
+   "awayCode": "Illinois",
+   "home": "North Carolina",
+   "homeCode": "UNC",
+   "bowl": "Duke's Mayo Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/26 2:30 PM ABC"
+  },
+  {
+   "id": 24,
+   "away": "Marshall",
+   "awayCode": "Marsh",
+   "home": "Central Michigan",
+   "homeCode": "CMich",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/26 4:30 PM ESPN"
+  },
+  {
+   "id": 25,
+   "away": "Minnesota",
+   "awayCode": "Minn",
+   "home": "UCF",
+   "homeCode": "UCF",
+   "bowl": "Cactus Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 12/26 6:30 PM ABC"
+  },
+  {
+   "id": 26,
+   "away": "Army",
+   "awayCode": "Army",
+   "home": "Virginia Tech",
+   "homeCode": "VaTech",
+   "bowl": "Military Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Mon 12/28 1:00 PM ESPN"
+  },
+  {
+   "id": 27,
+   "away": "Duke",
+   "awayCode": "Duke",
+   "home": "Arizona",
+   "homeCode": "Arizona",
+   "bowl": "Holiday Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Mon 12/28 4:00 PM CW"
+  },
+  {
+   "id": 28,
+   "away": "East Carolina",
+   "awayCode": "ECU",
+   "home": "South Carolina",
+   "homeCode": "SoCar",
+   "bowl": "Birmingham Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Tue 12/29 1:00 PM ESPN"
+  },
+  {
+   "id": 29,
+   "away": "Oklahoma State",
+   "awayCode": "OklaSt",
+   "home": "Clemson",
+   "homeCode": "Clem",
+   "bowl": "Pop-Tarts Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Tue 12/29 4:30 PM ESPN"
+  },
+  {
+   "id": 30,
+   "away": "Houston",
+   "awayCode": "Hou",
+   "home": "Oregon",
+   "homeCode": "Oregon",
+   "bowl": "Alamo Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Tue 12/29 8:00 PM ESPN"
+  },
+  {
+   "id": 31,
+   "away": "Louisville",
+   "awayCode": "Lville",
+   "home": "Auburn",
+   "homeCode": "Auburn",
+   "bowl": "Gator Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Wed 12/30 10:30 AM ESPN"
+  },
+  {
+   "id": 32,
+   "away": "Penn State",
+   "awayCode": "PennSt",
+   "home": "Kentucky",
+   "homeCode": "Kent",
+   "bowl": "Music City Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Wed 12/30 2:00 PM ESPN"
+  },
+  {
+   "id": 33,
+   "away": "Texas Tech/Miami winner",
+   "awayCode": "",
+   "home": "Utah",
+   "homeCode": "Utah",
+   "bowl": "Fiesta Bowl",
+   "mult": 2,
+   "choices": [
+    {
+     "code": "TTech",
+     "team": "Texas Tech"
+    },
+    {
+     "code": "Miami",
+     "team": "Miami"
+    },
+    {
+     "code": "Utah",
+     "team": "Utah"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 9
+    },
+    {
+     "team": "Utah",
+     "code": "Utah"
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 2,
+   "homePts": 2,
+   "kick": "Wed 12/30 6:30 PM TNT"
+  },
+  {
+   "id": 34,
+   "away": "Florida",
+   "awayCode": "Florida",
+   "home": "Nebraska",
+   "homeCode": "Neb",
+   "bowl": "ReliaQuest Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/31 11:00 AM ESPN"
+  },
+  {
+   "id": 35,
+   "away": "SMU",
+   "awayCode": "SMU",
+   "home": "UCLA",
+   "homeCode": "UCLA",
+   "bowl": "Sun Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/31 1:00 PM CBS"
+  },
+  {
+   "id": 36,
+   "away": "USC",
+   "awayCode": "USC",
+   "home": "Ole Miss",
+   "homeCode": "OleMiss",
+   "bowl": "Las Vegas Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/31 2:45 PM ESPN"
+  },
+  {
+   "id": 37,
+   "away": "Baylor",
+   "awayCode": "Baylor",
+   "home": "Missouri",
+   "homeCode": "Mizzou",
+   "bowl": "Texas Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Thu 12/31 6:30 PM ESPN"
+  },
+  {
+   "id": 38,
+   "away": "Iowa/Tennessee winner",
+   "awayCode": "",
+   "home": "Notre Dame",
+   "homeCode": "ND",
+   "bowl": "Cotton Bowl",
+   "mult": 2,
+   "choices": [
+    {
+     "code": "Iowa",
+     "team": "Iowa"
+    },
+    {
+     "code": "Tenn",
+     "team": "Tennessee"
+    },
+    {
+     "code": "ND",
+     "team": "Notre Dame"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 7
+    },
+    {
+     "team": "Notre Dame",
+     "code": "ND"
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 2,
+   "homePts": 2,
+   "kick": "Fri 1/1 11:00 AM TNT"
+  },
+  {
+   "id": 39,
+   "away": "Indiana/BYU winner",
+   "awayCode": "",
+   "home": "Georgia",
+   "homeCode": "Georgia",
+   "bowl": "Peach Bowl",
+   "mult": 2,
+   "choices": [
+    {
+     "code": "Indiana",
+     "team": "Indiana"
+    },
+    {
+     "code": "BYU",
+     "team": "BYU"
+    },
+    {
+     "code": "Georgia",
+     "team": "Georgia"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 6
+    },
+    {
+     "team": "Georgia",
+     "code": "Georgia"
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 2,
+   "homePts": 2,
+   "kick": "Fri 1/1 3:00 PM ABC"
+  },
+  {
+   "id": 40,
+   "away": "Boise State/Texas winner",
+   "awayCode": "",
+   "home": "Wake Forest",
+   "homeCode": "Wake",
+   "bowl": "Rose Bowl",
+   "mult": 2,
+   "choices": [
+    {
+     "code": "Boise",
+     "team": "Boise State"
+    },
+    {
+     "code": "Texas",
+     "team": "Texas"
+    },
+    {
+     "code": "Wake",
+     "team": "Wake Forest"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 8
+    },
+    {
+     "team": "Wake Forest",
+     "code": "Wake"
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 2,
+   "homePts": 2,
+   "kick": "Fri 1/1 7:00 PM ESPN"
+  },
+  {
+   "id": 41,
+   "away": "Oklahoma",
+   "awayCode": "Okla",
+   "home": "Wisconsin",
+   "homeCode": "Wisc",
+   "bowl": "Citrus Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 1/2 11:00 AM ABC"
+  },
+  {
+   "id": 42,
+   "away": "Memphis",
+   "awayCode": "Memp",
+   "home": "Louisiana Tech",
+   "homeCode": "LaTech",
+   "bowl": "First Responder Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 1/2 2:30 PM ABC"
+  },
+  {
+   "id": 43,
+   "away": "Ohio",
+   "awayCode": "Ohio",
+   "home": "North Dakota State",
+   "homeCode": "NDSU",
+   "bowl": "Arizona Bowl",
+   "awayPts": 2,
+   "homePts": 1,
+   "kick": "Sat 1/2 3:30 PM CW"
+  },
+  {
+   "id": 44,
+   "away": "Iowa State",
+   "awayCode": "IowaSt",
+   "home": "LSU",
+   "homeCode": "LSU",
+   "bowl": "Liberty Bowl",
+   "awayPts": 1,
+   "homePts": 1,
+   "kick": "Sat 1/2 6:30 PM ABC"
+  },
+  {
+   "id": 45,
+   "away": "Rose Bowl winner",
+   "awayCode": "",
+   "home": "Peach Bowl winner",
+   "homeCode": "",
+   "bowl": "Orange Bowl",
+   "mult": 3,
+   "choices": [
+    {
+     "code": "Boise",
+     "team": "Boise State"
+    },
+    {
+     "code": "Texas",
+     "team": "Texas"
+    },
+    {
+     "code": "Wake",
+     "team": "Wake Forest"
+    },
+    {
+     "code": "Indiana",
+     "team": "Indiana"
+    },
+    {
+     "code": "BYU",
+     "team": "BYU"
+    },
+    {
+     "code": "Georgia",
+     "team": "Georgia"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 40
+    },
+    {
+     "feed": 39
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 3,
+   "homePts": 3,
+   "kick": "Thu 1/14 6:30 PM TNT"
+  },
+  {
+   "id": 46,
+   "away": "Cotton Bowl winner",
+   "awayCode": "",
+   "home": "Fiesta Bowl winner",
+   "homeCode": "",
+   "bowl": "Sugar Bowl",
+   "mult": 3,
+   "choices": [
+    {
+     "code": "Iowa",
+     "team": "Iowa"
+    },
+    {
+     "code": "Tenn",
+     "team": "Tennessee"
+    },
+    {
+     "code": "ND",
+     "team": "Notre Dame"
+    },
+    {
+     "code": "TTech",
+     "team": "Texas Tech"
+    },
+    {
+     "code": "Miami",
+     "team": "Miami"
+    },
+    {
+     "code": "Utah",
+     "team": "Utah"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 38
+    },
+    {
+     "feed": 33
+    }
+   ],
+   "bracketOpen": true,
+   "awayPts": 3,
+   "homePts": 3,
+   "kick": "Fri 1/15 6:30 PM ABC"
+  },
+  {
+   "id": 47,
+   "away": "Orange Bowl winner",
+   "awayCode": "",
+   "home": "Sugar Bowl winner",
+   "homeCode": "",
+   "bowl": "National Championship",
+   "mult": 4,
+   "choices": [
+    {
+     "code": "Georgia",
+     "team": "Georgia"
+    },
+    {
+     "code": "Utah",
+     "team": "Utah"
+    },
+    {
+     "code": "ND",
+     "team": "Notre Dame"
+    },
+    {
+     "code": "Wake",
+     "team": "Wake Forest"
+    },
+    {
+     "code": "Texas",
+     "team": "Texas"
+    },
+    {
+     "code": "Tenn",
+     "team": "Tennessee"
+    },
+    {
+     "code": "Miami",
+     "team": "Miami"
+    },
+    {
+     "code": "BYU",
+     "team": "BYU"
+    },
+    {
+     "code": "Indiana",
+     "team": "Indiana"
+    },
+    {
+     "code": "TTech",
+     "team": "Texas Tech"
+    },
+    {
+     "code": "Iowa",
+     "team": "Iowa"
+    },
+    {
+     "code": "Boise",
+     "team": "Boise State"
+    }
+   ],
+   "slots": [
+    {
+     "feed": 45
+    },
+    {
+     "feed": 46
+    }
+   ],
+   "bracketOpen": true,
+   "isTiebreaker": true,
+   "awayPts": 4,
+   "homePts": 4,
+   "kick": "Mon 1/25 6:30 PM ABC"
+  }
+ ]
+}

@@ -153,6 +153,26 @@ function teamPickButtonHtml(g, isAway, pickedName, isLocked, ownInfo) {
   '</button>';
 }
 
+// Bowl Season playoff game: one button per team your bracket can send here (your winner of each
+// feeder game, plus a seeded team). Before the feeder picks there's nothing to choose yet.
+function bracketPickButtonsHtml(g, pickedName, isLocked) {
+  var opts = bracketOptionsFor(g, getMyPicksMap());
+  var pts = g.mondayAwayPts || g.awayPts || g.mult || 1;
+  if (!opts.length) return '<p class="bracket-note">Pick the earlier playoff games first.</p>';
+  return opts.map(function(team) {
+    var picked = !!pickedName && isSameTeamPick(pickedName, team, g);
+    var idx = -1;
+    for (var i = 0; i < g.choices.length; i++) if (g.choices[i].team === team) idx = i;
+    return '<button type="button" class="team-pick' + (picked ? ' is-picked' : '') + (isLocked ? ' is-locked' : '') + '"' +
+        ' aria-pressed="' + picked + '" aria-label="' + escapeShellHtml((picked ? "Picked: " : "Pick ") + team + ", " + pts + "x") + '" onclick="pickBracketTeam(' + g.id + ', ' + idx + ')">' +
+      '<span class="team-pick-text">' +
+        '<span class="team-pick-name-row"><span class="team-pick-name">' + escapeShellHtml(team) + '</span></span>' +
+        '<span class="team-pick-stats"><span class="mult-badge mult-' + Math.min(pts, 3) + '">' + pts + 'x</span></span>' +
+      '</span>' +
+    '</button>';
+  }).join("");
+}
+
 function countTeamInjuries(list) {
   var out = 0, q = 0;
   (list || []).forEach(function(it) {
@@ -295,11 +315,15 @@ function renderPickCardsHtml() {
             escapeShellHtml(k.net) + '<i data-lucide="chevron-right"></i>' +
           '</span>' +
         '</button>' +
-        '<div class="pick-card-teams">' +
-          teamPickButtonHtml(g, true, myPick, locked, ownInfo) +
-          teamPickButtonHtml(g, false, myPick, locked, ownInfo) +
-        '</div>' +
-        (typeof matchupCardLineHtml === "function" ? matchupCardLineHtml(g) : '') +
+        (g.choices
+          ? '<p class="bracket-note">' + escapeShellHtml((g.bowl ? g.bowl + " · " : "") + (g.mult || 1) + "x points · follows your bracket") +
+              (myPick && g.choices && !isSameTeamPick(myPick, g.away, g) && !isSameTeamPick(myPick, g.home, g) && !g.bracketOpen ? ' · <strong>Your pick ' + escapeShellHtml(myPick) + ' is out</strong>' : '') + '</p>' +
+            '<div class="pick-card-teams is-bracket">' + bracketPickButtonsHtml(g, myPick, locked) + '</div>'
+          : '<div class="pick-card-teams">' +
+              teamPickButtonHtml(g, true, myPick, locked, ownInfo) +
+              teamPickButtonHtml(g, false, myPick, locked, ownInfo) +
+            '</div>') +
+        (typeof matchupCardLineHtml === "function" && !g.bracketOpen ? matchupCardLineHtml(g) : '') +
         poolBar +
         (infoParts.length ? '<div class="card-info">' + infoParts.join("") + '</div>' : '') +
         '<div class="pick-card-extras">' +
@@ -503,7 +527,9 @@ function renderGameDetailSheet() {
     }
   } catch (e) {}
   var ownHtml = "";
-  if (isGameLockedByCommissioner(g.id)) {
+  if (g.choices) {
+    // no away/home split in a bracket game
+  } else if (isGameLockedByCommissioner(g.id)) {
     try {
       var own = getGamePoolOwnership(g);
       ownHtml = '<div class="kv"><span>Pool split (' + escapeShellHtml(own.sourceLabel) + ')</span><strong>' +
@@ -550,7 +576,9 @@ function renderGameDetailSheet() {
 
   body.innerHTML =
     '<p class="sheet-meta">' + escapeShellHtml([(k.day ? k.day + " " : "") + k.time, k.net, g.mondayPoolLine || g.poolLine].filter(Boolean).join(" · ")) + '</p>' +
-    '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>' +
+    (g.choices
+      ? '<div class="pick-card-teams sheet-teams is-bracket">' + bracketPickButtonsHtml(g, myPick, locked) + '</div>'
+      : '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>') +
     (ls && ls.inProgress ? '<section class="sheet-section"><h3 class="sheet-h">Live</h3>' + gamecastHtml + '</section>' : '') +
     (typeof matchupSheetSectionsHtml === "function" ? matchupSheetSectionsHtml(g) : '') +
     '<section class="sheet-section"><h3 class="sheet-h">Injuries and outs</h3><div class="dual-panel">' + renderInjColumn(g.away, g.awayInj) + renderInjColumn(g.home, g.homeInj) + '</div>' + injurySourceHtml(g) + '</section>' +

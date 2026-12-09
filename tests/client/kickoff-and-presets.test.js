@@ -19,6 +19,7 @@ global.activeProfile = "test";
 global.lastLocalPickTs = 0;
 
 global.showAppToast = () => {};
+global.fillBracketPicks = () => {}; // import-sheet-grading.js; no bracket games here
 global.saveLocalState = () => {};
 global.saveCurrentState = () => {};
 global.pushProfileToFirebase = () => {};

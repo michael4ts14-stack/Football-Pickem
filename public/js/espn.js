@@ -64,6 +64,8 @@ async function fetchScoreboardEvents() {
     if (candidateWeeks.indexOf(weekNum + 1) === -1) candidateWeeks.push(weekNum + 1);
   }
   var extraPromises = [];
+  // Bowl Season: ESPN lists every bowl and playoff game in its postseason week 1.
+  if (parseInt(state.seasonType, 10) === 3) extraPromises.push(fetchScoreboardJson(SB_BASE + "?groups=80&limit=300&seasontype=3&week=1", true));
   for (var cw = 0; cw < candidateWeeks.length; cw++) {
     var wNum = candidateWeeks[cw];
     extraPromises.push(fetchScoreboardJson(SB_BASE + "?groups=80&limit=300&seasontype=" + (seasonType || 2) + "&week=" + wNum, true));
@@ -118,6 +120,8 @@ function isOtherEspnEvent(g, eventId) {
 }
 
 function scoreGameAgainstEvent(g, item) {
+  // A playoff game whose teams aren't known yet: ESPN lists it as TBD; the bot fills it in later.
+  if (g && g.bracketOpen) return { score: 0, flipped: false };
   // Same two teams more than 3 days from this game's kickoff is another meeting (Week 14 rematches).
   var evMs = item && item.ev && item.ev.date ? new Date(item.ev.date).getTime() : NaN;
   var kickMs = g && g.kickoffIso ? new Date(g.kickoffIso).getTime() : NaN;
@@ -164,7 +168,8 @@ function matchGamesToEvents(events) {
   var isEventInActiveSheetWindow = function(item) {
     if (!item) return false;
     if (sheetWeek && item.week && String(item.week) !== String(sheetWeek)) return false;
-    if (medianSheetDateMs && item.ev && item.ev.date) {
+    // A bowl slate runs six weeks, so the one-week date window doesn't apply.
+    if (medianSheetDateMs && parseInt(state.seasonType, 10) !== 3 && item.ev && item.ev.date) {
       var evMs = new Date(item.ev.date).getTime();
       if (!isNaN(evMs) && Math.abs(evMs - medianSheetDateMs) > 4.5 * 86400000) {
         return false;
