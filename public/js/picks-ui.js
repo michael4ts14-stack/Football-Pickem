@@ -258,7 +258,8 @@ function renderPickCardsHtml() {
     var g = GAMES[i];
     var myPick = hidden ? null : getResolvedPickForGame(picks, g, false);
     var ownInfo = null;
-    try { ownInfo = getGamePoolOwnership(g); } catch (e1) {}
+    // Away/home split means nothing in a bracket game: most picks are teams not in it (yet).
+    if (!g.choices) try { ownInfo = getGamePoolOwnership(g); } catch (e1) {}
     var h2h = h2hPickForGame(cmp, g);
     if (!gamePassesPicksFilter(g, myPick, q, ownInfo, h2h)) continue;
 
@@ -323,7 +324,7 @@ function renderPickCardsHtml() {
               teamPickButtonHtml(g, true, myPick, locked, ownInfo) +
               teamPickButtonHtml(g, false, myPick, locked, ownInfo) +
             '</div>') +
-        (typeof matchupCardLineHtml === "function" ? matchupCardLineHtml(g) : '') +
+        (typeof matchupCardLineHtml === "function" && !g.bracketOpen ? matchupCardLineHtml(g) : '') +
         poolBar +
         (infoParts.length ? '<div class="card-info">' + infoParts.join("") + '</div>' : '') +
         '<div class="pick-card-extras">' +

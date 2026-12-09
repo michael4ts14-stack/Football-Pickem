@@ -147,7 +147,7 @@ function renderCondensedTable() {
           '<div class="cond-m-prof-label"><span>' + escapeHtml(uMeta.shortName) + '</span></div>' +
           '<div class="cond-m-value is-muted">Hidden until kickoff</div>' +
         '</div>';
-      } else if (!isEditableMine) {
+      } else if (!isEditableMine || g.choices) { // playoff bracket games are picked on their card
         // Read-only display for compared user profile — you cannot click to edit another user's picks!
         profTdsHtml += '<td><span class="badge ' + (uPts === 3 ? 'badge-3x' : (uPts === 2 ? 'badge-2x' : 'badge-1x')) + '" style="font-size:0.72rem;padding:4px 8px;">' + uCode + ' · ' + uPts + 'x</span></td>';
         profMobileBoxesHtml += '<div class="cond-m-prof-box" style="border-color:var(--border);">' +
@@ -240,6 +240,11 @@ function printCheckmarkSheet() {
     var p = getResolvedPickForGame(picks, g, true);
     var leftChecked = isSameTeamPick(p, g.away, g);
     var rightChecked = isSameTeamPick(p, g.home, g);
+    if (g.choices) { // playoff bracket game: the team you picked, whoever it plays
+      rowsHtml += '<tr><td><strong>#' + g.id + '</strong></td><td colspan="2" class="' + (p ? 'print-checked' : '') + '">' +
+        escapeHtml((p ? '☑ ' + pickCodeFor(p, g) + ' — ' + p : '☐ No pick') + ' (' + (g.bowl || 'Playoff') + ', ' + (g.mult || 1) + ' pt)') + '</td><td></td></tr>';
+      continue;
+    }
     rowsHtml += '<tr>' +
       '<td><strong>#' + g.id + '</strong></td>' +
       '<td class="' + (leftChecked ? 'print-checked' : '') + '">' + (leftChecked ? '☑ ' : '☐ ') + g.awayCode + ' — ' + g.away + ' (' + g.awayPts + ' pt)</td>' +
