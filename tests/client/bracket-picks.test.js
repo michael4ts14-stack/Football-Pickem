@@ -73,3 +73,34 @@ test("once settled, a bracket pick grades on the real game; an eliminated pick i
   assert.strictEqual(one("Texas Tech").finalLostPts, 2, "Texas Tech was out after the first round");
   assert.strictEqual(gradeOfPick("Texas Tech", fiesta), "loss");
 });
+
+test("auto-fill's placeholder picks become allowed teams; codes show the team you picked", () => {
+  reset();
+  const fiesta = bowl("Fiesta Bowl"), sugar = bowl("Sugar Bowl");
+  const picks = {};
+  global.GAMES.forEach((g) => { picks[g.id] = g.away; }); // "pick every away team", placeholders included
+  fillBracketPicks(picks);
+  const opts = bracketOptionsFor(fiesta, picks);
+  assert.ok(opts.includes(picks[fiesta.id]), "Fiesta pick is a team your bracket sends there");
+  assert.ok(bracketOptionsFor(sugar, picks).includes(picks[sugar.id]), "and so on up the bracket");
+  assert.strictEqual(pruneBracketPicks(picks), 0, "the filled bracket is consistent");
+  assert.strictEqual(pickCodeFor("Texas Tech", fiesta), "TTech", "not the seeded home team's code");
+  assert.strictEqual(pickCodeFor(global.GAMES[0].home, global.GAMES[0]), global.GAMES[0].homeCode);
+});
+
+test("Send picks puts a bracket pick's answer in the official form link", async () => {
+  reset();
+  global.renderAll = () => {}; global.renderCommissionerModalBody = () => {};
+  global.fixDisplaySpelling = (s) => s; global.activeProfile = "me";
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../../public/js/official-form.js"), "utf8"));
+  const lib = await import("../../tools/form/form-lib.mjs");
+  const form = JSON.parse(fs.readFileSync(path.join(__dirname, "../form/fixtures/form-bowls.json"), "utf8"));
+  const m = lib.matchFormToSlate(lib.parseFormData(form), global.GAMES);
+  global.OFFICIAL_FORM = { viewformUrl: "https://docs.google.com/forms/d/e/x/viewform", games: m.games };
+  const title = bowl("National Championship");
+  global.getMyPicksMap = () => ({ [title.id]: "Notre Dame" });
+  global.state = { me: { tiebreaker: "" } };
+  const r = buildOfficialFormSubmission("");
+  assert.strictEqual(r.filled, 1);
+  assert.ok(r.url.includes(encodeURIComponent(m.games[String(title.id)].entry) + "=ND"), r.url);
+});

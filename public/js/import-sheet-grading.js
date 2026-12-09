@@ -138,6 +138,27 @@ function pruneBracketPicks(picksMap) {
   return removed;
 }
 
+// Auto-fill picks g.away or g.home, which in an open bracket game is a placeholder ("Rose Bowl
+// winner"). Puts an allowed team there instead: the suggested pick if allowed, else the first.
+function fillBracketPicks(picksMap) {
+  for (var i = 0; i < GAMES.length; i++) {
+    var g = GAMES[i];
+    if (!g.choices) continue;
+    var opts = bracketOptionsFor(g, picksMap);
+    var pick = getResolvedPickForGame(picksMap, g, false);
+    if (pick && opts.indexOf(pick) !== -1) continue;
+    delete picksMap["#" + g.id];
+    var team = opts.indexOf(g.rec) !== -1 ? g.rec : opts[0];
+    if (team) picksMap[g.id] = team; else delete picksMap[g.id];
+  }
+}
+
+// The form's short code for a pick. A bracket pick may be neither side of the game yet.
+function pickCodeFor(pick, g) {
+  if (g.choices) for (var i = 0; i < g.choices.length; i++) if (isSameTeamPick(pick, g.choices[i].team, g)) return g.choices[i].code;
+  return isSameTeamPick(pick, g.away, g) ? g.awayCode : g.homeCode;
+}
+
 // True when picking in g can change what a later bracket game allows.
 function feedsBracketGame(g) {
   return !!g && GAMES.some(function(x) { return x.slots && x.slots.some(function(sl) { return String(sl.feed) === String(g.id); }); });

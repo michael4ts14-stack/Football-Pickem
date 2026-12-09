@@ -1157,6 +1157,7 @@ function applyPreset(type) {
       state[activeProfile].picks[g.id] = getUnderdogForGamePreset(g);
     }
   }
+  fillBracketPicks(state[activeProfile].picks);
   saveCurrentState(activeProfile);
   renderAll();
 }

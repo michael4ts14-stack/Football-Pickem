@@ -106,7 +106,7 @@ function renderCondensedTable() {
     for (var w = 0; w < (state.watchlist || []).length; w++) {
       var rv = state.watchlist[w];
       var rPick = getResolvedPickForGame(rv.picks, g, false);
-      var rCode = rPick ? (isSameTeamPick(rPick, g.away, g) ? g.awayCode : g.homeCode) : "—";
+      var rCode = rPick ? pickCodeFor(rPick, g) : "—";
       var btnCls = rPick ? "cond-btn w-active" : "cond-btn";
       wlBtns += '<button type="button" class="' + btnCls + '" title="Tap to cycle ' + escapeHtml(rv.name) + '\'s pick (Away → Home → Clear)" onclick="toggleWatchlistPick(' + w + ', ' + g.id + ')">' +
         rv.name.slice(0, 6) + ': ' + rCode +
@@ -139,7 +139,7 @@ function renderCondensedTable() {
       var uHidden = isProfileHiddenFromViewer(uMeta.key, g.id);
       var uPick = (state[uMeta.key] && state[uMeta.key].picks) ? getResolvedPickForGame(state[uMeta.key].picks, g, false) : null;
       var uPts = uPick ? getGamePickPts(g, isSameTeamPick(uPick, g.away, g)) : 0;
-      var uCode = uPick ? (isSameTeamPick(uPick, g.away, g) ? g.awayCode : g.homeCode) : "—";
+      var uCode = uPick ? pickCodeFor(uPick, g) : "—";
 
       if (uHidden) {
         profTdsHtml += '<td><span class="cond-locked-pill" style="cursor:default;opacity:0.85;" title="Hidden on ' + escapeHtml(uMeta.name) + '\'s account until kickoff">Hidden until kickoff</span></td>';
@@ -172,7 +172,7 @@ function renderCondensedTable() {
     }
     if (cmpTarget && cmpTarget.isPoolMember) {
       var pmPick = cmpTarget.hasPicks ? getResolvedPickForGame(cmpTarget.picks, g, false) : null;
-      var pmCode = pmPick ? (isSameTeamPick(pmPick, g.away, g) ? g.awayCode : g.homeCode) : "No sheet yet";
+      var pmCode = pmPick ? pickCodeFor(pmPick, g) : "No sheet yet";
       var pmPts = pmPick ? getGamePickPts(g, isSameTeamPick(pmPick, g.away, g)) : 1;
       profTdsHtml += '<td><span class="badge badge-1x" style="font-size:0.72rem;">' + pmCode + (pmPick ? ' · ' + pmPts + 'x' : '') + '</span></td>';
       profMobileBoxesHtml += '<div class="cond-m-prof-box" style="border-color:var(--border);">' +

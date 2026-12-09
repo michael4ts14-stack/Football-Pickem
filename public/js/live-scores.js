@@ -1002,7 +1002,7 @@ function copyPicksToClipboard() {
       continue;
     }
     var isAw = isSameTeamPick(pick, g.away, g);
-    var code = isAw ? g.awayCode : g.homeCode;
+    var code = pickCodeFor(pick, g);
     var pts = getGamePickPts(g, isAw);
     lines.push(g.id + ". " + code + " (" + pick + ") [" + pts + " pt" + (pts > 1 ? "s" : "") + "]");
   }

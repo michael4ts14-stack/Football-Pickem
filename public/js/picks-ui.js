@@ -574,7 +574,9 @@ function renderGameDetailSheet() {
 
   body.innerHTML =
     '<p class="sheet-meta">' + escapeShellHtml([(k.day ? k.day + " " : "") + k.time, k.net, g.mondayPoolLine || g.poolLine].filter(Boolean).join(" · ")) + '</p>' +
-    '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>' +
+    (g.choices
+      ? '<div class="pick-card-teams sheet-teams is-bracket">' + bracketPickButtonsHtml(g, myPick, locked) + '</div>'
+      : '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>') +
     (ls && ls.inProgress ? '<section class="sheet-section"><h3 class="sheet-h">Live</h3>' + gamecastHtml + '</section>' : '') +
     (typeof matchupSheetSectionsHtml === "function" ? matchupSheetSectionsHtml(g) : '') +
     '<section class="sheet-section"><h3 class="sheet-h">Injuries and outs</h3><div class="dual-panel">' + renderInjColumn(g.away, g.awayInj) + renderInjColumn(g.home, g.homeInj) + '</div>' + injurySourceHtml(g) + '</section>' +

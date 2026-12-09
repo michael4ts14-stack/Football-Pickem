@@ -455,7 +455,7 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
           if (newWkNum > curWkNum || startsSeason) {
           var prevWkNum = curWkNum;
           // "Bowl Season Pick Sheet" has no week number: it is the next week, on ESPN's postseason board.
-          var isBowlSlate = /\bbowl\b/i.test(subject) || scrapedGames.some(function(g) { return g.choices; });
+          var isBowlSlate = scrapedGames.some(function(g) { return g.choices; }) || (msgWeekNum === null && /\bbowl\b/i.test(subject));
           var newWkLabel = isBowlSlate ? "Bowl Season" : "Week " + newWkNum;
 
           // STEP 1 (PRE-RESET): Pull final ESPN scores & play-by-play drives for the outgoing week before resetting!

@@ -63,7 +63,7 @@ function cmPickCell(picks, g) {
   var isAway = isSameTeamPick(pick, g.away, g);
   var pts = getGamePickPts(g, isAway);
   var grade = gradeOfPick(pick, g);
-  return { isAway: isAway, pts: pts, grade: grade, code: isAway ? g.awayCode : g.homeCode };
+  return { isAway: isAway, pts: pts, grade: grade, code: pickCodeFor(pick, g) };
 }
 
 var CM_GRADE_DOT = { win: "🟢", loss: "🔴", push: "⚪", live: "🟡", pending: "⏳" };
