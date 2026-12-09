@@ -139,19 +139,50 @@ function pickSide(gameId, sideCode) {
     showAppToast("🔒 Game #" + g.id + " (" + g.awayCode + " at " + g.homeCode + ") is locked (Kickoff / Commissioner Lock)!");
     return;
   }
-  lastLocalPickTs = Date.now();
   var chosen = g.rec;
   if (sideCode === 1) chosen = g.away;
   if (sideCode === 2) chosen = g.home;
+  commitMyPick(g, chosen);
+}
+
+// A playoff bracket pick: choiceIdx into g.choices.
+function pickBracketTeam(gameId, choiceIdx) {
+  var g = findGameById(gameId);
+  if (!g || !g.choices || !g.choices[choiceIdx] || isAwaitingFirstSlate()) return;
+  if (typeof isGameLockedByCommissioner === "function" && isGameLockedByCommissioner(g.id) && activeProfile !== "test") {
+    showAppToast("🔒 " + (g.bowl || "This game") + " is locked.");
+    return;
+  }
+  commitMyPick(g, g.choices[choiceIdx].team);
+}
+
+// A bracket game only takes a team your earlier picks send there. Returns the team to save, or
+// null (with a message) when the pick doesn't fit.
+function bracketPickOrWarn(g, chosen, picksMap) {
+  if (!g.choices) return chosen;
+  var team = choicePickTeam(chosen, g);
+  var opts = bracketOptionsFor(g, picksMap);
+  if (team && opts.indexOf(team) !== -1) return team;
+  showAppToast((g.bowl || "This playoff game") + " follows your bracket: " + (opts.length ? "pick " + opts.join(" or ") + "." : "pick the earlier playoff games first."));
+  return null;
+}
+
+// Saves one of the active profile's picks, clears bracket picks it invalidates, and redraws.
+function commitMyPick(g, chosen) {
+  if (!state[activeProfile].picks) state[activeProfile].picks = {};
+  chosen = bracketPickOrWarn(g, chosen, state[activeProfile].picks);
+  if (!chosen) return;
+  lastLocalPickTs = Date.now();
   var numId = Number(g.id);
   clearDeletedFlagForProfile(activeProfile);
-  if (!state[activeProfile].picks) state[activeProfile].picks = {};
   state[activeProfile].picks[numId] = chosen;
   state[activeProfile]._manualEditsThisWeek = true;
   state[activeProfile].picks[String(numId)] = chosen;
+  var pruned = pruneBracketPicks(state[activeProfile].picks);
+  if (pruned) showAppToast("Cleared " + pruned + " later playoff pick" + (pruned === 1 ? "" : "s") + " that no longer fit your bracket.");
 
   // Instant <1ms surgical DOM update when on Research Cards view
-  if (currentMainView === "cards" && currentFilter !== "diffs" && updateSingleGameCardPickUI(g)) {
+  if (!g.choices && !feedsBracketGame(g) && currentMainView === "cards" && currentFilter !== "diffs" && updateSingleGameCardPickUI(g)) {
     regradeAllPoolMembersLive(true);
     updateScoreboard(true);
     if (typeof renderSimpleGuestAccountBar === "function") renderSimpleGuestAccountBar();
@@ -179,15 +210,17 @@ function pickSideForProfile(profKey, gameId, sideCode) {
   if (isProfileHiddenFromViewer(profKey, g.id)) {
     if (!unlockProfileWithPrompt(profKey)) return;
   }
-  lastLocalPickTs = Date.now();
-  var chosen = (sideCode === 1) ? g.away : g.home;
-  var numId = Number(g.id);
-  clearDeletedFlagForProfile(profKey);
   if (!state[profKey]) state[profKey] = { picks: {}, tiebreaker: "28-24", target: 20 };
   if (!state[profKey].picks) state[profKey].picks = {};
+  var chosen = bracketPickOrWarn(g, (sideCode === 1) ? g.away : g.home, state[profKey].picks);
+  if (!chosen) return;
+  lastLocalPickTs = Date.now();
+  var numId = Number(g.id);
+  clearDeletedFlagForProfile(profKey);
   state[profKey].picks[numId] = chosen;
   state[profKey]._manualEditsThisWeek = true;
   state[profKey].picks[String(numId)] = chosen;
+  pruneBracketPicks(state[profKey].picks);
   regradeAllPoolMembersLive(true);
   saveCurrentState(profKey, true);
   renderAll();
@@ -195,7 +228,7 @@ function pickSideForProfile(profKey, gameId, sideCode) {
 
 function toggleWatchlistPick(watchIdx, gameId) {
   var g = findGameById(gameId);
-  if (!g || !state.watchlist[watchIdx]) return;
+  if (!g || !state.watchlist[watchIdx] || g.bracketOpen) return; // open playoff games: picks come from their sheet
   lastLocalPickTs = Date.now();
   var numId = Number(g.id);
   var cur = getResolvedPickForGame(state.watchlist[watchIdx].picks, g, false);

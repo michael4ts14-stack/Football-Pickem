@@ -68,7 +68,7 @@ async function main() {
   const authed = await initFirestoreAuth();
   log(authed ? "Firestore: using service account" : "Firestore: unauthenticated");
 
-  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames"]);
+  const shared = await readDoc("pickem_v14/shared_state", ["currentWeek", "customGames", "seasonType"]);
   const week = WEEK_ARG || (shared && parseInt(shared.currentWeek, 10)) || 0;
   const slate = (shared && shared.customGames) || [];
   if (!week || !slate.length) throw new Error("shared_state has no currentWeek/customGames");
@@ -114,7 +114,7 @@ async function main() {
     }
     log(`Pre-kickoff refresh for ${preKick.length} game(s)`);
   } else {
-    games = await fullBuild(week, slate, slateSummaries, prevGames);
+    games = await fullBuild(week, slate, slateSummaries, prevGames, parseInt(shared.seasonType, 10) === 3);
   }
 
   const doc = {
@@ -131,13 +131,14 @@ async function main() {
   log(`Wrote ${docPath} (${Object.keys(games).length} games)`);
 }
 
-async function fullBuild(week, slate, slateSummaries, prevGames) {
+async function fullBuild(week, slate, slateSummaries, prevGames, postseason) {
   // 1. Season stats for every FBS team: pre-game summaries from this week's and next week's games.
   const fbsList = await espn(`${CORE}/groups/80/teams?limit=300`);
   const fbsIds = new Set(((fbsList && fbsList.items) || []).map((it) => (String(it.$ref).match(/teams\/(\d+)/) || [])[1]).filter(Boolean));
   const statsByTeam = {};
-  for (const wk of [week, week + 1]) {
-    const sb = await espn(`/scoreboard?groups=80&limit=300&week=${wk}`);
+  // Bowl Season: one postseason board holds every game.
+  for (const wk of postseason ? [week] : [week, week + 1]) {
+    const sb = await espn(`/scoreboard?groups=80&limit=300&${postseason ? "seasontype=3&week=1" : `week=${wk}`}`);
     const ids = eventIdsFromScoreboard(sb).filter((id) => !slateSummaries[id]);
     const sums = await mapLimit(ids, 8, (id) => espn(`/summary?event=${id}`));
     const all = [...sums, ...(wk === week ? Object.values(slateSummaries) : [])];

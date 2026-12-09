@@ -119,3 +119,27 @@ test("the slate gets the form's exact answer text as team codes (receipts and pi
   assert.equal(fixed[0].away, "Jacksonville State", "names are untouched");
   assert.equal(slateWithFormCodes(fixed, m.games), null, "nothing to change the second time");
 });
+
+// Bowl Season 2026: playoff bracket questions with 3, 6 and 12 answers, and a tiebreaker that
+// names only "CFP National Championship".
+const bowlForm = JSON.parse(readFileSync(new URL("./fixtures/form-bowls.json", import.meta.url)));
+const bowlSlate = JSON.parse(readFileSync(new URL("./fixtures/slate-bowls.json", import.meta.url)));
+
+test("Bowl Season: all 47 games map, bracket questions by their answer codes", () => {
+  const m = matchFormToSlate(parseFormData(bowlForm), bowlSlate.games);
+  assert.deepEqual(m.unmatchedGames, []);
+  assert.deepEqual(m.unmatchedQuestions, []);
+  assert.equal(Object.keys(m.games).length, 47);
+  const fiesta = bowlSlate.games.find((g) => g.bowl === "Fiesta Bowl");
+  assert.deepEqual(m.games[String(fiesta.id)].options, { "Texas Tech": "TTech", Miami: "Miami", Utah: "Utah" });
+  assert.equal(m.tiebreakerGameId, String(bowlSlate.games.find((g) => g.bowl === "National Championship").id));
+});
+
+test("Bowl Season: the pre-filled link carries a bracket pick's answer text; codes are left alone", () => {
+  const m = matchFormToSlate(parseFormData(bowlForm), bowlSlate.games);
+  const title = bowlSlate.games.find((g) => g.bowl === "National Championship");
+  const doc = { viewformUrl: "https://docs.google.com/forms/d/e/x/viewform", games: m.games };
+  const r = buildPrefillUrl(doc, { picks: { [title.id]: "Notre Dame" } });
+  assert.match(r.url, new RegExp(m.games[String(title.id)].entry.replace(".", "\\.") + "=ND"));
+  assert.equal(slateWithFormCodes(bowlSlate.games, m.games), null, "nothing to recode");
+});

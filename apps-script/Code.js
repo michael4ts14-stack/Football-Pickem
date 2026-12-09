@@ -454,7 +454,9 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
           // NEVER reset picks if newWkNum <= curWkNum (current or past week), except a new season.
           if (newWkNum > curWkNum || startsSeason) {
           var prevWkNum = curWkNum;
-          var newWkLabel = "Week " + newWkNum;
+          // "Bowl Season Pick Sheet" has no week number: it is the next week, on ESPN's postseason board.
+          var isBowlSlate = /\bbowl\b/i.test(subject) || scrapedGames.some(function(g) { return g.choices; });
+          var newWkLabel = isBowlSlate ? "Bowl Season" : "Week " + newWkNum;
 
           // STEP 1 (PRE-RESET): Pull final ESPN scores & play-by-play drives for the outgoing week before resetting!
           var finalOutgoingSync = syncEspnLiveStateToFirestore(true, activeGames, prevWkNum);
@@ -510,6 +512,7 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
             poolMembers: resetMembers,
             watchlist: resetWl,
             deletedPicksByMember: {}, // "picks cleared" flags belong to the outgoing week
+            seasonType: isBowlSlate ? 3 : 2, // ESPN: 2 regular season, 3 bowls and playoff (all in its week 1)
             scrapedAt: new Date().toISOString()
           };
           // Last week's tiebreaker id would point at a wrong game; null lets the form job fill it in.
@@ -1023,6 +1026,10 @@ function resolveBotSheetTeam(cellVal, g) {
   if (!cellVal || !g) return null;
   var norm = normalizeBotKey(cellVal);
   if (!norm) return null;
+  if (g.choices) {
+    var hit = g.choices.filter(function(c) { return norm === normalizeBotKey(c.code) || norm === normalizeBotKey(c.team); });
+    if (hit.length === 1) return hit[0].team;
+  }
   var aKey = normalizeBotKey(g.away);
   var hKey = normalizeBotKey(g.home);
   var aCode = normalizeBotKey(g.awayCode);
@@ -1333,6 +1340,11 @@ function scrapeGoogleFormGames(formUrl) {
       if (titleLines.length < 2) continue;
       var parsed = buildGamesArrayFromLines(titleLines);
       var choices = (questions[i][4] && questions[i][4][0] && questions[i][4][0][1]) || [];
+      if (choices.length > 2) {
+        var cg = buildChoiceGame_(titleLines, questions[i][2] ? String(questions[i][2]).trim() : "", choices, games);
+        if (cg) { cg.id = games.length + 1; cg.rationale = "Auto-Scraped by Gmail Bot (Row #" + cg.id + ")"; games.push(cg); }
+        continue;
+      }
       if (parsed.length !== 1 && choices.length === 2) { // a game question always has two team choices
         // Newer layout: "[Rivalry name]\n(7-4) Away\n(9-2) #13 Home (-5.5)", kickoff in the description
         var pair = titleLines.slice(-2);
@@ -1344,11 +1356,14 @@ function scrapeGoogleFormGames(formUrl) {
       var game = parsed[0];
       game.id = games.length + 1;
       game.rationale = "Auto-Scraped by Gmail Bot (Row #" + game.id + ")";
-      var opts = (questions[i][4] && questions[i][4][0] && questions[i][4][0][1]) || [];
-      if (opts.length === 2 && opts[0][0] && opts[1][0]) {
-        game.awayCode = String(opts[0][0]).trim();
-        game.homeCode = String(opts[1][0]).trim();
+      if (choices.length === 2 && choices[0][0] && choices[1][0]) {
+        game.awayCode = String(choices[0][0]).trim();
+        game.homeCode = String(choices[1][0]).trim();
       }
+      var label = formRoundLabel_(titleLines);
+      if (label) game.bowl = label;
+      var mult = formMultiplier_(qTitle);
+      if (mult > 1) { game.mult = mult; game.awayPts *= mult; game.homePts *= mult; }
       games.push(game);
     }
     markFormTiebreaker_(tbTitle, games);
@@ -1359,6 +1374,98 @@ function scrapeGoogleFormGames(formUrl) {
   }
 }
 
+// "** Double Point Value **" -> 2, "*** Triple ... ***" -> 3, "**** 4x Point Value ****" -> 4.
+function formMultiplier_(title) {
+  var t = String(title || "");
+  if (/\b4x\b|quadruple/i.test(t)) return 4;
+  if (/\b3x\b|triple/i.test(t)) return 3;
+  if (/\b2x\b|double/i.test(t)) return 2;
+  return 1;
+}
+
+// The bowl or playoff round a question names: "Gasparilla Bowl", "Fiesta Bowl" (from
+// "Quarterfinal - Fiesta Bowl"), "National Championship", "CFP First Round". Null for a plain matchup.
+function formRoundLabel_(titleLines) {
+  for (var i = 0; i < titleLines.length; i++) {
+    var l = titleLines[i];
+    if (/college football playoff/i.test(l)) continue;
+    var dash = l.match(/^(?:quarterfinal|semifinal)s?\s*[-–:]\s*(.+)$/i);
+    if (dash) return dash[1].trim();
+    if (/^first round$/i.test(l)) return "CFP First Round";
+    if (/national championship/i.test(l)) return "National Championship";
+    if (/\b(bowl|classic)\b/i.test(l) && !/\d/.test(l) && !/your\b/i.test(l)) return l;
+  }
+  return null;
+}
+
+// A playoff question with more than two answers (Bowl Season 2026: quarterfinals 3, semifinals 6,
+// the title game 8). Picks must follow your own bracket, so each side of the game is a slot:
+// the winner of an earlier slate game ({ feed: id }) or a seeded team ({ team, code }).
+// Until every slot is known the game is bracketOpen: the bot fills in the real teams as earlier
+// games go final (settleBracketGames_), and nothing matches it to an ESPN event before that.
+function buildChoiceGame_(titleLines, desc, opts, games) {
+  var codes = opts.map(function(o) { return String(o[0] || "").trim(); }).filter(Boolean);
+  if (codes.length < 3) return null;
+  var teamsOf = function(g) {
+    return g.choices ? g.choices.map(function(c) { return c.code; }) : [g.awayCode, g.homeCode].filter(Boolean);
+  };
+  var known = {}; // code -> team name, from earlier questions
+  games.forEach(function(g) {
+    if (g.choices) g.choices.forEach(function(c) { known[c.code] = c.team; });
+    else { known[g.awayCode] = g.away; known[g.homeCode] = g.home; }
+  });
+  // Seeded teams appear only in this title: "(13-0)   #2 Utah". Pair new names with new codes in order.
+  var titleNames = [];
+  titleLines.forEach(function(l) {
+    if (/college football playoff|quarterfinal|semifinal|national championship|point value|^your\b|^vs\.?$/i.test(l)) return;
+    l.split(/\s+or\s+/i).forEach(function(part) { var n = cleanFormTeamName_(part); if (n) titleNames.push(n); });
+  });
+  var knownNames = Object.keys(known).map(function(k) { return normalizeBotTeamKey(known[k]); });
+  var newNames = titleNames.filter(function(n) { return knownNames.indexOf(normalizeBotTeamKey(n)) === -1; });
+  var newCodes = codes.filter(function(c) { return !known[c]; });
+  var choices = codes.map(function(c) {
+    var nIdx = newCodes.indexOf(c);
+    return { code: c, team: known[c] || (newCodes.length === newNames.length && nIdx !== -1 ? newNames[nIdx] : c) };
+  });
+  // Feeders: earlier games sharing a team, minus any that sit inside a later round (a first-round
+  // game inside its quarterfinal). The title game lists only 8 of the 12 teams, so overlap, not subset.
+  var inSet = function(c) { return codes.indexOf(c) !== -1; };
+  var cands = games.filter(function(g) { return teamsOf(g).some(inSet); });
+  var feeders = cands.filter(function(g) {
+    var t = teamsOf(g);
+    return !cands.some(function(o) { return o !== g && o.choices && t.every(function(c) { return teamsOf(o).indexOf(c) !== -1; }); });
+  });
+  var covered = {};
+  feeders.forEach(function(f) { teamsOf(f).forEach(function(c) { covered[c] = true; }); });
+  var slots = feeders.map(function(f) { return { feed: f.id, at: Math.min.apply(null, teamsOf(f).map(function(c) { var k = codes.indexOf(c); return k === -1 ? 99 : k; })) }; })
+    .concat(choices.filter(function(c) { return !covered[c.code]; }).map(function(c) { return { team: c.team, code: c.code, at: codes.indexOf(c.code) }; }))
+    .sort(function(a, b) { return a.at - b.at; })
+    .map(function(sl) { delete sl.at; return sl; });
+  var label = function(sl) {
+    if (!sl.feed) return sl.team;
+    var f = games.filter(function(g) { return g.id === sl.feed; })[0];
+    return (f.bracketOpen || f.choices ? (f.bowl || "Game " + f.id) : f.away + "/" + f.home) + " winner";
+  };
+  var kick = normalizeFormKick_(desc);
+  var mult = formMultiplier_(titleLines.join(" "));
+  var two = slots.length === 2;
+  var g = buildGamesArrayFromLines([two ? label(slots[0]) : "Playoff team", "vs. " + (two ? label(slots[1]) : "Playoff team"), kick])[0];
+  if (!g) return null;
+  g.choices = choices;
+  g.bowl = formRoundLabel_(titleLines);
+  g.mult = mult;
+  g.awayPts = mult; g.homePts = mult; // spreads come later; base value 1 until then
+  g.poolLine = ""; g.liveLine = "";
+  g.awayProbEstimate = 0.5; g.homeProbEstimate = 0.5;
+  g.awayCode = two && slots[0].code ? slots[0].code : "";
+  g.homeCode = two && slots[1].code ? slots[1].code : "";
+  g.rec = g.grokPick = g.kinyionDefault = (two && slots[1].team) || (two && slots[0].team) || choices[0].team;
+  g.insights.vegas = (g.bowl || "Playoff") + ": pick any team your bracket sends here (" + mult + "x points).";
+  if (two) { g.slots = slots; if (slots.some(function(sl) { return sl.feed; })) g.bracketOpen = true; }
+  else g.bracketOpen = true; // can't tell which games feed it; the commissioner sets the teams
+  return g;
+}
+
 // The form's "PICK THE SCORE:\nSEC Championship\n#3 Texas\n#1 Georgia (-9.5)\nOver/Under: 44.5"
 // question names the official tiebreaker game: flag it and keep its over/under.
 function markFormTiebreaker_(title, games) {
@@ -1366,7 +1473,12 @@ function markFormTiebreaker_(title, games) {
   var clean = function(s) { return String(s || "").replace(/\([^)]*\)/g, " ").replace(/#\d+/g, " ").replace(/\b\d+-\d+\b/g, " ").toLowerCase().replace(/[^a-z0-9]/g, ""); };
   var one = lines.join(" ").match(/^(.*?)\s+(?:at|vs\.?|@)\s+(.*)$/i);
   var pair = one ? [one[1], one[2]] : lines.slice(-2);
-  if (pair.length !== 2) return;
+  if (pair.length !== 2) {
+    var named = clean(lines.join(" "));
+    var byName = named ? games.filter(function(g) { return g.bowl && named.indexOf(clean(g.bowl)) !== -1; }) : [];
+    if (byName.length === 1) byName[0].isTiebreaker = true;
+    return;
+  }
   var a = clean(pair[0]), b = clean(pair[1]);
   var hits = games.filter(function(g) {
     var ga = clean(g.away), gh = clean(g.home);
@@ -1382,7 +1494,7 @@ function markFormTiebreaker_(title, games) {
 // at 11 are morning games and 12 through 10 are afternoon or night.
 function normalizeFormKick_(desc) {
   // Neutral-site games add a venue line ("Bank of America Stadium (Charlotte, NC)"); the kickoff is line 1.
-  var m = String(desc || "").split(/\r?\n/)[0].match(/^\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s*(\d{1,2}\/\d{1,2})?\s*[-–]?\s*(\d{1,2}):(\d{2})\s*([AP]M)?\s*(.*)$/i);
+  var m = String(desc || "").split(/\r?\n/)[0].match(/^\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*,?\s*(\d{1,2}\/\d{1,2})?(?:\/\d{2,4})?\s*[-–]?\s*(\d{1,2}):(\d{2})\s*([AP]M)?\s*(.*)$/i);
   if (!m) return desc;
   var hr = parseInt(m[3], 10);
   var ampm = m[5] ? m[5].toUpperCase() : (hr === 11 ? "AM" : "PM");
@@ -1425,6 +1537,17 @@ function standingsThroughWeek_(subject, body, msgWeekNum) {
   return /pick\s*sheet/i.test(subject || "") ? msgWeekNum - 1 : msgWeekNum;
 }
 
+// "(8-4) #19 Florida (-3)" -> "Florida". A letters-only qualifier stays, so "Miami (Ohio)" is
+// "Miami (OH)" (ESPN's name), not "Miami", which is another team in the same slate.
+function cleanFormTeamName_(line) {
+  return String(line || "")
+    .replace(/\([^)]*[\d+\-][^)]*\)/g, "")
+    .replace(/\(\s*(?:pk|pick|even|\?+)\s*\)/gi, "")
+    .replace(/#\d+/g, "").replace(/\d+-\d+/g, "")
+    .replace(/\(\s*ohio\s*\)/gi, "(OH)")
+    .replace(/[$=]/g, "").replace(/\s+/g, " ").trim();
+}
+
 function buildGamesArrayFromLines(lines) {
   var parsedGames = [];
   // "at Home" for a home game, "vs. Home" / "vs Home" for a neutral site (e.g. Florida vs. Georgia).
@@ -1446,8 +1569,8 @@ function buildGamesArrayFromLines(lines) {
       var awayRecMatch = awayLine.match(/(?:#\d+\s*)?\d+-\d+/);
       var homeRecMatch = homeLine.match(/(?:#\d+\s*)?\d+-\d+/);
 
-      var away = awayLine.replace(/#\d+/g, "").replace(/\d+-\d+/g, "").replace(/\([^)]*\)/g, "").replace(/\$|\=/g, "").trim();
-      var home = homeLine.replace(/#\d+/g, "").replace(/\d+-\d+/g, "").replace(/\([^)]*\)/g, "").replace(/\$|\=/g, "").trim();
+      var away = cleanFormTeamName_(awayLine);
+      var home = cleanFormTeamName_(homeLine);
       if (!away || !home) continue;
 
       var dogPts = spread >= 14.5 ? 3 : (spread >= 7.5 ? 2 : 1);
@@ -1525,6 +1648,11 @@ function parsePicksFromEmailText(plainBody, gamesList) {
       var cleanCandidate = numPrefix ? numPrefix[2] : rawLine;
       var lNorm = normalizeBotKey(cleanCandidate.replace(/\[.*?\]/g, "").replace(/\(.*?\)/g, ""));
       if (!lNorm) continue;
+      if (g.choices) {
+        var chosen = resolveBotSheetTeam(cleanCandidate, g);
+        if (chosen) { picks[g.id] = chosen; usedLineIdx[j] = true; matchedCount++; break; }
+        continue;
+      }
       var hasAway = (lNorm === aKey || lNorm === aCode || isSafeBotTeamSubstrMatch(lNorm, aKey));
       var hasHome = (lNorm === hKey || lNorm === hCode || isSafeBotTeamSubstrMatch(lNorm, hKey));
       if (hasAway && !hasHome) {
@@ -2173,6 +2301,8 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
   var scriptProps = PropertiesService.getScriptProperties();
   var activeGames = (gamesOverride && gamesOverride.length) ? gamesOverride : null;
   var curWeek = parseInt(weekNumOverride, 10) || 0;
+  var seasonType = 2;
+  var slateFromCloud = !activeGames;
 
   // Single source of truth: the active week and slate always come from shared_state.
   // No cached copy, no hardcoded Week 7/8 fallback: if we can't read it, we don't write.
@@ -2183,6 +2313,7 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
     }
     if (!activeGames) activeGames = (cloudState.customGames && cloudState.customGames.length) ? cloudState.customGames : null;
     if (!curWeek) curWeek = parseInt(cloudState.currentWeek, 10) || 0;
+    if (parseInt(cloudState.seasonType, 10) === 3) seasonType = 3;
   }
   if (!activeGames || !curWeek) {
     recordBotError_("ESPN sync skipped: shared_state has no customGames/currentWeek");
@@ -2199,7 +2330,8 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
   // slate; today's date covers live games if ESPN's week number differs from the pool's.
   // (ESPN answers a YYYYMMDD-YYYYMMDD date range with HTTP 400 when combined with groups.)
   var urls = [
-    ESPN_SB_BASE_URL + "?groups=80&limit=300&seasontype=2&week=" + curWeek,
+    // Bowls and the playoff are all in ESPN's postseason week 1, whatever the pool calls the week.
+    ESPN_SB_BASE_URL + "?groups=80&limit=300&seasontype=" + seasonType + "&week=" + (seasonType === 3 ? 1 : curWeek),
     ESPN_SB_BASE_URL + "?groups=80&limit=300&dates=" + dateStrToday
   ];
   var scoreboardOkCount = 0;
@@ -2247,6 +2379,7 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
   for (var i = 0; i < activeGames.length; i++) {
     var g = activeGames[i];
     var bestMatch = null;
+    if (g.bracketOpen) continue;
     for (var j = 0; j < events.length; j++) {
       var item = events[j];
       // Same two teams more than 3 days from this game's kickoff is another meeting (a rematch).
@@ -2415,6 +2548,15 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
     }
   }
 
+  // Playoff games take their teams from finished earlier games; the slate is saved when that changes.
+  if (slateFromCloud) {
+    var settled = settleBracketGames_(activeGames, gamesMap);
+    if (settled) {
+      patchFirebaseNode("", { customGames: settled });
+      botLog_("✓ Playoff bracket: filled in teams from finished games");
+    }
+  }
+
   // Delta-check so we only write to `live_games/week_state` when a score, clock, spot, or play actually changes
   var digestParts = [];
   var sortedKeys = Object.keys(gamesMap).sort();
@@ -2478,6 +2620,33 @@ function syncEspnLiveStateToFirestore(forceWrite, gamesOverride, weekNumOverride
     gamesMap: gamesMap,
     updatedAt: new Date().toISOString()
   };
+}
+
+// Fills each bracket slot whose feeder game is final with its winner. Returns the new slate, or
+// null when nothing changed. A game stays bracketOpen until both sides are known.
+function settleBracketGames_(games, scores) {
+  var byId = {};
+  var changed = false;
+  var out = games.map(function(g) {
+    if (g && g.slots && g.bracketOpen) {
+      var sides = g.slots.map(function(sl) {
+        if (!sl.feed) return { team: sl.team, code: sl.code };
+        var f = byId[String(sl.feed)];
+        var ls = f && !f.bracketOpen && scores[String(f.id)];
+        if (!ls || !ls.completed || Number(ls.awayScore) === Number(ls.homeScore)) return null;
+        var awayWon = Number(ls.awayScore) > Number(ls.homeScore);
+        return { team: awayWon ? f.away : f.home, code: awayWon ? f.awayCode : f.homeCode };
+      });
+      var ng = JSON.parse(JSON.stringify(g));
+      if (sides[0]) { ng.away = sides[0].team; ng.awayCode = sides[0].code || ng.awayCode; }
+      if (sides[1]) { ng.home = sides[1].team; ng.homeCode = sides[1].code || ng.homeCode; }
+      if (sides[0] && sides[1]) delete ng.bracketOpen;
+      if (ng.away !== g.away || ng.home !== g.home || !!ng.bracketOpen !== !!g.bracketOpen) { changed = true; g = ng; }
+    }
+    byId[String(g.id)] = g;
+    return g;
+  });
+  return changed ? out : null;
 }
 
 // Firestore calls are made as the script owner (OAuth token with the datastore scope from

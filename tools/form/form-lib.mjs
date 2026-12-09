@@ -39,8 +39,11 @@ export function parseFormData(fb) {
 // Week 13 on: one team per line, records first, sometimes a rivalry name line on top
 // ("Egg Bowl\n(5-6) Mississippi State\n(7-4) #23 Ole Miss (-18.5)") -> the last two lines.
 export function splitMatchupTitle(title) {
+  // Parentheses with a record or spread go; a letters-only qualifier stays ("Miami (Ohio)" is
+  // "Miami (OH)", not Miami).
   const cleanLine = (s) => String(s || "")
-    .replace(/\([^)]*\)/g, " ")
+    .replace(/\([^)]*[\d+\-?][^)]*\)/g, " ")
+    .replace(/\(\s*ohio\s*\)/gi, "(OH)")
     .replace(/#\d+/g, " ")
     .replace(/\b\d+-\d+\b/g, " ")
     .replace(/\s+/g, " ")
@@ -98,13 +101,25 @@ function sideForChoice(choice, g) {
 
 // Map slate games to form questions. Never guesses: anything not matched exactly is reported.
 export function matchFormToSlate(form, slateGames) {
-  const gameQs = form.questions.filter((q) => (q.type === 2 || q.type === 3) && q.choices.length === 2);
+  const gameQs = form.questions.filter((q) => (q.type === 2 || q.type === 3) && q.choices.length >= 2);
   const used = new Set();
   const games = {};
   const unmatchedGames = [];
   for (const g of slateGames) {
+    // A playoff bracket question (3+ answers): the slate game carries the same answer codes.
+    if (Array.isArray(g.choices) && g.choices.length > 2) {
+      const want = g.choices.map((c) => c.code).sort().join("|");
+      const hits = gameQs.filter((q) => !used.has(q.entry) && q.choices.length > 2 && [...q.choices].sort().join("|") === want);
+      if (hits.length !== 1) {
+        unmatchedGames.push({ gameId: String(g.id), matchup: `${g.away} vs ${g.home}`, reason: hits.length ? "more than one question fits" : "no question has these answers" });
+        continue;
+      }
+      used.add(hits[0].entry);
+      games[String(g.id)] = { entry: hits[0].entry, title: hits[0].title, options: Object.fromEntries(g.choices.map((c) => [c.team, c.code])) };
+      continue;
+    }
     const hits = gameQs.filter((q) => {
-      if (used.has(q.entry)) return false;
+      if (used.has(q.entry) || q.choices.length !== 2) return false;
       const t = splitMatchupTitle(q.title);
       if (!t) return false;
       return (teamMatches(t.first, g.away, g.awayCode) && teamMatches(t.second, g.home, g.homeCode)) ||
@@ -147,10 +162,15 @@ export function matchFormToSlate(form, slateGames) {
 }
 
 // "PICK THE SCORE: / SEC Championship / #3 Texas / #1 Georgia (-9.5) / Over/Under: 44.5" -> that slate game.
+// "PICK THE SCORE: / CFP National Championship" names no teams: the game whose bowl it names.
 function tiebreakerGameFor(title, slateGames) {
   const rest = String(title || "").split(/\n/).filter((l) => !/pick the score|over\s*\/\s*under/i.test(l)).join("\n");
   const t = splitMatchupTitle(rest);
-  if (!t) return null;
+  if (!t) {
+    const named = norm(rest);
+    const byBowl = named ? slateGames.filter((g) => g.bowl && named.includes(norm(g.bowl))) : [];
+    return byBowl.length === 1 ? byBowl[0] : null;
+  }
   const hits = slateGames.filter((g) =>
     (teamMatches(t.first, g.away, g.awayCode) && teamMatches(t.second, g.home, g.homeCode)) ||
     (teamMatches(t.first, g.home, g.homeCode) && teamMatches(t.second, g.away, g.awayCode)));
@@ -170,7 +190,8 @@ export function slateWithFormCodes(slateGames, formGames) {
   return changed ? out : null;
 }
 
-// Pre-filled viewform link. picks: { gameId: "away" | "home" }. Returns { url, missing, unmapped }.
+// Pre-filled viewform link. picks: { gameId: "away" | "home" }, or the team name for a playoff
+// bracket question. Returns { url, missing, unmapped }.
 export function buildPrefillUrl(formDoc, { name, picks, tiebreaker }) {
   const params = new URLSearchParams();
   params.set("usp", "pp_url");
@@ -179,7 +200,7 @@ export function buildPrefillUrl(formDoc, { name, picks, tiebreaker }) {
   for (const [gid, q] of Object.entries(formDoc.games || {})) {
     const side = picks[gid];
     if (!side) { missing.push(gid); continue; }
-    const choice = q.choices[side];
+    const choice = q.options ? q.options[side] : q.choices[side];
     if (!choice) { unmapped.push(gid); continue; }
     params.append(q.entry, choice);
   }

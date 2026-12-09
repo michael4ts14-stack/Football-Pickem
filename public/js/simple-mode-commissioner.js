@@ -78,7 +78,10 @@ function pickDeadlineMs() {
   if (!kicks.length) return null;
   var d = getDeadlineConfig();
   var tp = d.time.split(":");
-  var k = deadlineWallClock(kicks[Math.floor(kicks.length / 2)], d.tz);
+  // Bowl Season runs six weeks and every pick is due before the first bowl: anchor on that kickoff.
+  var postseason = parseInt(state.seasonType, 10) === 3;
+  var first = Math.min.apply(null, kicks);
+  var k = deadlineWallClock(postseason ? first : kicks[Math.floor(kicks.length / 2)], d.tz);
   var target = Date.UTC(k.y, k.mo - 1, k.d + DEADLINE_DAYS.indexOf(d.day) - k.dayIdx, parseInt(tp[0], 10), parseInt(tp[1], 10));
   // Wall clock to instant: correct by the zone's offset, twice so a DST change settles.
   var ms = target;
@@ -86,7 +89,7 @@ function pickDeadlineMs() {
     var w = deadlineWallClock(ms, d.tz);
     ms += target - Date.UTC(w.y, w.mo - 1, w.d, w.hr, w.min);
   }
-  return ms;
+  return postseason ? Math.min(ms, first) : ms;
 }
 
 function isPastPickDeadline() {

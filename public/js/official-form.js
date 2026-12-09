@@ -81,7 +81,10 @@ function buildOfficialFormSubmission(name) {
     var pick = getResolvedPickForGame(picks, g, false);
     if (!pick) { missing.push(g.away + " at " + g.home); continue; }
     var side = isSameTeamPick(pick, g.away, g) ? "away" : (isSameTeamPick(pick, g.home, g) ? "home" : null);
-    var choice = q && side ? q.choices[side] : null;
+    var choice = q && side && q.choices ? q.choices[side] : null;
+    if (!choice && q && q.options) { // playoff bracket question: the answer for whichever team you picked
+      for (var team in q.options) if (isSameTeamPick(pick, team, g)) choice = q.options[team];
+    }
     if (!choice) { notOnForm.push(g.away + " at " + g.home); continue; }
     add(q.entry, choice);
     filled++;

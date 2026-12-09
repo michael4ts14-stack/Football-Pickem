@@ -719,8 +719,10 @@ function applyRemoteCloudData(data, sourceLabel) {
     // Never moves back within a season (a newer season reset currentWeek to 0 above).
     if (incomingWkNum >= 1 && incomingWkNum >= (state.currentWeek || 1)) {
       state.currentWeek = incomingWkNum;
-      state.weekLabel = "Week " + incomingWkNum;
+      // "Bowl Season" (no week number in it) stays as the bot named it.
+      state.weekLabel = (data.weekLabel && !parseWeekNumFromLabel(data.weekLabel)) ? String(data.weekLabel) : "Week " + incomingWkNum;
     }
+    state.seasonType = parseInt(data.seasonType, 10) === 3 ? 3 : 2;
     if (data.lastScrapedFile) state.lastScrapedFile = data.lastScrapedFile;
     if (data.standingsThroughWeek) state.standingsThroughWeek = data.standingsThroughWeek;
     if (data.weekRecap) state.weekRecap = data.weekRecap;

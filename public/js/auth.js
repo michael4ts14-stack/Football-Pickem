@@ -1167,7 +1167,7 @@ function calcProfileMetrics(profKey) {
   var gMetrics = gradePickMap(state[profKey].picks, true, true);
   var target = state[profKey].target || 20;
   var hitProb = 0, cum = 0, p25 = 0, p75 = 0;
-  for (var m = 0; m < 80; m++) {
+  for (var m = 0; m < DP_MAX_PTS; m++) {
     if (m >= target) hitProb += gMetrics.dp[m];
     cum += gMetrics.dp[m];
     if (!p25 && cum >= 0.25) p25 = m;
