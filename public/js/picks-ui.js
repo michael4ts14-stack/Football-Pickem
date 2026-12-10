@@ -156,10 +156,20 @@ function teamPickButtonHtml(g, isAway, pickedName, isLocked, ownInfo) {
 // Bowl Season playoff game: one button per team your bracket can send here (your winner of each
 // feeder game, plus a seeded team). Before the feeder picks there's nothing to choose yet.
 function bracketPickButtonsHtml(g, pickedName, isLocked) {
-  var opts = bracketOptionsFor(g, getMyPicksMap());
+  var picksMap = getMyPicksMap();
+  var opts = bracketOptionsFor(g, picksMap);
   var pts = g.mondayAwayPts || g.awayPts || g.mult || 1;
-  if (!opts.length) return '<p class="bracket-note">Pick the earlier playoff games first.</p>';
-  return opts.map(function(team) {
+  // A feeder game you haven't picked yet gets a disabled spot naming it, so the card says what to do.
+  var waiting = (g.slots || []).map(function(sl) {
+    var f = sl.feed ? findGameById(sl.feed) : null;
+    if (!f || getResolvedPickForGame(picksMap || {}, f, false)) return "";
+    var label = f.choices ? (f.bowl || "the earlier playoff game") : (f.away + " vs " + f.home);
+    return '<button type="button" class="team-pick is-locked" disabled aria-disabled="true">' +
+      '<span class="team-pick-text"><span class="team-pick-name-row"><span class="team-pick-name">' + escapeShellHtml((f.bowl || "Playoff") + " winner") + '</span></span>' +
+      '<span class="team-pick-sub">Pick ' + escapeShellHtml(label) + ' first</span></span></button>';
+  }).join("");
+  if (!opts.length && !waiting) return '<p class="bracket-note">Pick the earlier playoff games first.</p>';
+  return waiting + opts.map(function(team) {
     var picked = !!pickedName && isSameTeamPick(pickedName, team, g);
     var idx = -1;
     for (var i = 0; i < g.choices.length; i++) if (g.choices[i].team === team) idx = i;
@@ -319,7 +329,9 @@ function renderPickCardsHtml() {
           ? '<p class="bracket-note">' + escapeShellHtml((g.bowl ? g.bowl + " · " : "") + (g.mult || 1) + "x points · follows your bracket") +
               (myPick && g.choices && !isSameTeamPick(myPick, g.away, g) && !isSameTeamPick(myPick, g.home, g) && !g.bracketOpen ? ' · <strong>Your pick ' + escapeShellHtml(myPick) + ' is out</strong>' : '') + '</p>' +
             '<div class="pick-card-teams is-bracket">' + bracketPickButtonsHtml(g, myPick, locked) + '</div>'
-          : '<div class="pick-card-teams">' +
+          : (typeof feedsBracketGame === "function" && feedsBracketGame(g)
+              ? '<p class="bracket-note">' + escapeShellHtml((g.bowl ? g.bowl + " · " : "") + "your winner moves on in your bracket") + '</p>' : '') +
+            '<div class="pick-card-teams">' +
               teamPickButtonHtml(g, true, myPick, locked, ownInfo) +
               teamPickButtonHtml(g, false, myPick, locked, ownInfo) +
             '</div>') +

@@ -147,7 +147,13 @@ function renderCondensedTable() {
           '<div class="cond-m-prof-label"><span>' + escapeHtml(uMeta.shortName) + '</span></div>' +
           '<div class="cond-m-value is-muted">Hidden until kickoff</div>' +
         '</div>';
-      } else if (!isEditableMine || g.choices) { // playoff bracket games are picked on their card
+      } else if (isEditableMine && g.choices) { // playoff bracket game: pick it in its detail sheet
+        profTdsHtml += '<td><button type="button" class="cond-btn ' + (uPick ? uMeta.btnClass : '') + '" onclick="openGameDetail(' + g.id + ')">' + (uPick ? uCode + ' · ' + uPts + 'x' : 'Pick') + '</button></td>';
+        profMobileBoxesHtml += '<div class="cond-m-prof-box">' +
+          '<div class="cond-m-prof-label"><span>' + escapeHtml(uMeta.shortName) + '</span><span>' + uPts + 'x</span></div>' +
+          '<button type="button" class="cond-btn ' + (uPick ? uMeta.btnClass : '') + '" onclick="openGameDetail(' + g.id + ')">' + (uPick ? uCode : 'Pick') + '</button>' +
+        '</div>';
+      } else if (!isEditableMine) {
         // Read-only display for compared user profile — you cannot click to edit another user's picks!
         profTdsHtml += '<td><span class="badge ' + (uPts === 3 ? 'badge-3x' : (uPts === 2 ? 'badge-2x' : 'badge-1x')) + '" style="font-size:0.72rem;padding:4px 8px;">' + uCode + ' · ' + uPts + 'x</span></td>';
         profMobileBoxesHtml += '<div class="cond-m-prof-box" style="border-color:var(--border);">' +
