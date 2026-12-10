@@ -288,8 +288,10 @@ function renderPickCardsHtml() {
   var order = pickSheetOrder();
   var hasBracket = order.length && bracketRound(order[0]) >= 0;
   var lastHead = null;
+  if (hasBracket) html += '<h2 class="pick-section-title">College Football Playoff</h2>' + bracketTreeHtml(hidden ? {} : picks, null, true);
   for (var i = 0; i < order.length; i++) {
     var g = order[i];
+    if (hasBracket && bracketRound(g) >= 0) continue; // picked in the bracket above
     var myPick = hidden ? null : getResolvedPickForGame(picks, g, false);
     var ownInfo = null;
     try { ownInfo = getGamePoolOwnership(g); } catch (e1) {}
@@ -339,8 +341,7 @@ function renderPickCardsHtml() {
     if (hasBracket) { // Bowl Season: the playoff first, by round, then the other bowls
       var head = PICK_SHEET_HEADS[bracketRound(g) + 1];
       if (head !== lastHead) {
-        html += (bracketRound(g) === 0 ? '<h2 class="pick-section-title">College Football Playoff</h2>' + bracketTreeHtml(picks, null, true) : '') +
-          (bracketRound(g) < 0 ? '<h2 class="pick-section-title">Bowl games</h2>' : '<h3 class="pick-round-title">' + head + '</h3>');
+        html += bracketRound(g) < 0 ? '<h2 class="pick-section-title">Bowl games</h2>' : '<h3 class="pick-round-title">' + head + '</h3>';
         lastHead = head;
       }
     }
@@ -863,7 +864,7 @@ function openPicksReviewSheet() {
 
 // ---------- Playoff bracket tree ----------
 // One person's playoff path, first round to champion. isHidden(gameId) masks picks not yet
-// public; clickable makes each game open its detail sheet (your own sheet).
+// public; clickable (your own sheet) makes it the pick sheet for the playoff: tap a team to pick it.
 var BRACKET_TREE_HEADS = ["First round", "Quarters 2x", "Semis 3x", "Title 4x"];
 function bracketEliminated() {
   var out = [];
@@ -890,14 +891,24 @@ function bracketTreeHtml(picks, isHidden, clickable) {
     if (row === start) row++;
     cells.push({ g: g, col: r + 1, row: start, span: row - start });
   })(root);
-  var teamLine = function(g, team, pick, sit) {
+  var userLocked = clickable && typeof isCurrentProfileManuallyLocked === "function" && isCurrentProfileManuallyLocked();
+  var pickAction = function(g, team) { // onclick that picks team in g, or "" when it can't be picked now
+    if (!clickable || userLocked || !team || (typeof isGameLockedByCommissioner === "function" && isGameLockedByCommissioner(g.id))) return "";
+    if (!g.choices) return "pickSide(" + g.id + "," + (isSameTeamPick(team, g.away, g) ? 1 : 2) + ")";
+    for (var i = 0; i < g.choices.length; i++) if (isSameTeamPick(team, g.choices[i].team, g)) return "pickBracketTeam(" + g.id + "," + i + ")";
+    return "";
+  };
+  var teamLine = function(g, team, pick, sit, act) {
     if (!team) return '<span class="bt-team is-tbd">' + (team === null ? '?' : 'TBD') + '</span>';
     var picked = pick && isSameTeamPick(team, pick, g);
     var w = picked && sit ? PICK_STATUS_WORDS[sit.myPickStatus] : null;
     var cls = picked ? ' is-picked' + (w ? ' ' + w[1] : (isOut(team) ? ' is-out' : '')) : '';
     var src = bracketTeamSource(team);
-    return '<span class="bt-team' + cls + '">' + (src ? teamLogoHtml(src.g, src.isAway) : '') +
-      '<span class="bt-name">' + escapeShellHtml(src ? (src.isAway ? src.g.awayCode : src.g.homeCode) || team : team) + '</span></span>';
+    var inner = (src ? teamLogoHtml(src.g, src.isAway) : '') +
+      '<span class="bt-name">' + escapeShellHtml(src ? (src.isAway ? src.g.awayCode : src.g.homeCode) || team : team) + '</span>';
+    return act
+      ? '<button type="button" class="bt-team' + cls + '" onclick="' + act + '" aria-pressed="' + !!picked + '" aria-label="Pick ' + escapeShellHtml(team) + ' in the ' + escapeShellHtml(g.bowl || (g.away + ' at ' + g.home)) + '">' + inner + '</button>'
+      : '<span class="bt-team' + cls + '">' + inner + '</span>';
   };
   var html = "";
   for (var c = 0; c <= maxR; c++) html += '<div class="bt-head" style="grid-column:' + (c + 1) + '">' + BRACKET_TREE_HEADS[c] + '</div>';
@@ -908,12 +919,13 @@ function bracketTreeHtml(picks, isHidden, clickable) {
       ? g.slots.map(function(sl) { if (!sl.feed) return sl.team; var f = findGameById(sl.feed); return isHidden(sl.feed) ? null : (pickOf(f) || ""); })
       : [g.away, g.home];
     var sit = pick ? getGameSituation(LIVE_SCORES[g.id], g, picks) : null;
-    var tag = clickable ? 'button type="button" onclick="openGameDetail(' + g.id + ')"' : 'div';
-    html += '<' + tag + ' class="bt-match' + (g === root ? ' is-root' : '') + '" style="grid-column:' + x.col + ';grid-row:' + x.row + ' / span ' + x.span + '"' +
-      ' title="' + escapeShellHtml(g.bowl || (g.away + ' at ' + g.home)) + '">' +
-      '<span class="bt-bowl">' + escapeShellHtml(g.bowl || '') + '</span>' +
-      sides.map(function(t) { return teamLine(g, t, pick, sit); }).join('') +
-      '</' + (clickable ? 'button' : 'div') + '>';
+    var label = escapeShellHtml(g.bowl || (g.away + ' at ' + g.home));
+    html += '<div class="bt-match' + (g === root ? ' is-root' : '') + (clickable && !pick ? ' is-missing' : '') + '"' + (clickable ? ' id="game-card-' + g.id + '"' : '') +
+      ' style="grid-column:' + x.col + ';grid-row:' + x.row + ' / span ' + x.span + '">' +
+      (clickable ? '<button type="button" class="bt-bowl" onclick="openGameDetail(' + g.id + ')" aria-label="Details for ' + label + '">' + label + '</button>'
+                 : '<span class="bt-bowl">' + label + '</span>') +
+      sides.map(function(t) { return teamLine(g, t, pick, sit, pickAction(g, t)); }).join('') +
+      '</div>';
   });
   var champ = pickOf(root);
   html += '<div class="bt-champ" style="grid-column:' + (maxR + 2) + ';grid-row:2 / span ' + (row - 2) + '">' +

@@ -155,4 +155,8 @@ test("bracket tree: each person's path, first round to champion, hidden picks ma
   const hidden = bracketTreeHtml(picks, () => true, false);
   assert.doesNotMatch(hidden, /is-picked/, "hidden picks show no team");
   assert.strictEqual(bracketTreeHtml({}, null, false).includes("No pick"), true);
+  const own = bracketTreeHtml({}, null, true);
+  assert.ok(own.includes('onclick="pickSide(' + frGame("TTech").id + ',1)"'), "first-round teams pick straight from the bracket");
+  assert.ok(own.includes('onclick="pickBracketTeam(' + bowl("Fiesta Bowl").id + ','), "a seeded quarterfinal team is pickable");
+  assert.doesNotMatch(bracketTreeHtml({}, null, false), /onclick=/, "someone else's bracket is read-only");
 });
