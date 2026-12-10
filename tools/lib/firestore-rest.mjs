@@ -103,3 +103,7 @@ export async function patchDoc(path, data) {
   if (!res.ok) throw new Error(`PATCH ${path} -> HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 
+export async function deleteDoc(path) {
+  const res = await fetch(`${FS}/${path}`, { method: "DELETE", headers: authHeaders() });
+  if (!res.ok) throw new Error(`DELETE ${path} -> HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+}

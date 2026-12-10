@@ -752,7 +752,7 @@ function seasonRun(cloudOver, now, docs) {
   const h = loadBot({ cloud, docs: Object.assign({ "pickem_v14/shared_state": cloud }, docs), threads: [fakeThread([formEmail])], isoDay: 2 });
   const RealDate = Date;
   h.ctx.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return new RealDate(now).getTime(); } };
-  h.ctx.scrapeGoogleFormGames = () => slate(23, 1);
+  h.ctx.scrapeGoogleFormGames = () => slate(23, 1).map((g) => Object.assign({}, g, { away: "Next " + g.away }));
   h.ctx.runMasterPickemEmailBot(false);
   return h;
 }
@@ -902,4 +902,18 @@ test("a rematch from last week is not taken as this week's game (Week 14 Louisia
   h.ctx.syncEspnLiveStateToFirestore(true);
   const w = weekStateWrites(h).pop();
   assert.ok(!w || !w.games["1"] || !w.games["1"].completed, "last week's final is not this week's result");
+});
+
+// Dec 9 2026: the Bowl Season email has no week number. A run that rolled over but never saved
+// the processed id re-read it every run and bumped the week each time (15 -> 178), wiping picks.
+test("a slate email whose games are already the active slate never rolls the week again", () => {
+  const formEmail = { id: "m-bowl", subject: "College Pick'em '26 - Bowl Season Pick Sheet / Standings", body: "Bowl Season Pick Sheet https://docs.google.com/forms/d/e/abc/viewform" };
+  const active = slate(40, 1);
+  const cloud = baseCloud({ currentWeek: 15, weekLabel: "Bowl Season", customGames: active, poolMembers: [{ name: "Adam L", picks: { 1: "A0" } }] });
+  const h = loadBot({ cloud, threads: [fakeThread([formEmail])], isoDay: 3 });
+  h.ctx.scrapeGoogleFormGames = () => slate(40, 1).map((g) => Object.assign({}, g, { kick: "changed" }));
+  h.ctx.runMasterPickemEmailBot(false);
+  assert.ok(!sharedStateWrites(h).some((w) => w.currentWeek === 16), "same slate must not advance the week");
+  const processed = JSON.parse(h.userProps.getProperty("PROCESSED_MSG_IDS") || "{}");
+  assert.ok(processed["m-bowl"], "marked processed so it is not re-read");
 });

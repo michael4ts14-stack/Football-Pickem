@@ -451,8 +451,13 @@ function runMasterPickemEmailBotLocked_(forceRescan) {
           var nowDate = new Date();
           var startsSeason = newWkNum <= 2 && newWkNum < curWkNum && cloudSeason < nowDate.getFullYear() && nowDate.getMonth() >= 6;
 
+          // The games already up are not a new week, whatever the week number says: a re-read email
+          // with no week number would otherwise bump the week (and wipe picks) every run.
+          var slateKey = function(gs) { return (gs || []).map(function(g) { return String(g.away) + "@" + String(g.home); }).sort().join("|"); };
+          var sameSlate = slateKey(scrapedGames) === slateKey(activeGames);
+          if (sameSlate) botLog_("ℹ️ Skipping slate reset: these games are already the active slate");
           // NEVER reset picks if newWkNum <= curWkNum (current or past week), except a new season.
-          if (newWkNum > curWkNum || startsSeason) {
+          if (!sameSlate && (newWkNum > curWkNum || startsSeason)) {
           var prevWkNum = curWkNum;
           // "Bowl Season Pick Sheet" has no week number: it is the next week, on ESPN's postseason board.
           var isBowlSlate = scrapedGames.some(function(g) { return g.choices; }) || (msgWeekNum === null && /\bbowl\b/i.test(subject));
