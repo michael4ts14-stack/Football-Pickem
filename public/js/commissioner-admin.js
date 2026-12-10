@@ -41,7 +41,8 @@ function ensureMondayLockedOddsOnGames(forceRefreshAll) {
     if (!g) continue;
     var curKey = normalizeTeamKey(g.away) + "@" + normalizeTeamKey(g.home);
     var teamChanged = (g._mondayLockKey && g._mondayLockKey !== curKey);
-    if (forceRefreshAll || teamChanged || !g.mondayPoolLine) {
+    if (g.choices) g.mondayPoolLine = g.poolLine || ""; // playoff bracket game: no line until the matchup is set
+    else if (forceRefreshAll || teamChanged || !g.mondayPoolLine) {
       g.mondayPoolLine = g.poolLine || (g.rec + " -3.5");
     }
     if (forceRefreshAll || teamChanged || typeof g.mondayAwayPts !== "number") {

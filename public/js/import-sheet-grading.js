@@ -159,6 +159,73 @@ function pickCodeFor(pick, g) {
   return isSameTeamPick(pick, g.away, g) ? g.awayCode : g.homeCode;
 }
 
+// Playoff round of g: 0 first round (feeds the bracket), 1 quarterfinal (2x), 2 semifinal (3x),
+// 3 title game (4x); -1 for any other game.
+function bracketRound(g) {
+  if (!g) return -1;
+  if (g.choices) return Math.max(1, Math.min(3, (parseInt(g.mult, 10) || 2) - 1));
+  return feedsBracketGame(g) ? 0 : -1;
+}
+
+// Games in pick-sheet order: with a playoff on the slate, its games first by round, then the
+// rest; otherwise the slate as is. Feeders stay ahead of the games they feed.
+function pickSheetOrder() {
+  if (!GAMES.some(function(g) { return g.choices; })) return GAMES.slice();
+  var rounds = GAMES.map(bracketRound);
+  return GAMES.map(function(g, i) { return { g: g, r: rounds[i], i: i }; })
+    .sort(function(a, b) {
+      var ra = a.r < 0 ? 99 : a.r, rb = b.r < 0 ? 99 : b.r;
+      return ra - rb || a.i - b.i;
+    })
+    .map(function(x) { return x.g; });
+}
+
+// The game where a bracket team really plays (a first-round side, or the seeded side of a
+// bracket game), for its logo, rank and record: { g, isAway } or null.
+function bracketTeamSource(team) {
+  for (var i = 0; i < GAMES.length; i++) {
+    var g = GAMES[i];
+    if (g.choices) {
+      var seeded = (g.slots || []).some(function(sl) { return !sl.feed && isSameTeamPick(team, sl.team, g); });
+      if (seeded) return { g: g, isAway: isSameTeamPick(team, g.away, g) };
+    } else if (isSameTeamPick(team, g.away, g) || isSameTeamPick(team, g.home, g)) {
+      return { g: g, isAway: isSameTeamPick(team, g.away, g) };
+    }
+  }
+  return null;
+}
+
+// Chance team reaches bracket game g: real win chances in first-round games, an even 50% in
+// any later game (those matchups have no line yet).
+function bracketReachProb(team, g) {
+  if (!g || !g.slots) return 0;
+  for (var i = 0; i < g.slots.length; i++) {
+    var sl = g.slots[i];
+    if (!sl.feed) { if (isSameTeamPick(team, sl.team, g)) return 1; continue; }
+    var p = bracketWinProb(team, findGameById(sl.feed));
+    if (p > 0) return p;
+  }
+  return 0;
+}
+
+// Chance team wins game g (0 when it can't be in it).
+function bracketWinProb(team, g) {
+  if (!g) return 0;
+  if (g.choices) return bracketReachProb(team, g) * 0.5;
+  if (isSameTeamPick(team, g.away, g)) return getTeamWinProb(g, "away");
+  if (isSameTeamPick(team, g.home, g)) return getTeamWinProb(g, "home");
+  return 0;
+}
+
+// Teams that could win g, likeliest first: [{ team, p }].
+function bracketWinners(g) {
+  if (!g) return [];
+  var teams = g.choices ? g.choices.map(function(c) { return c.team; }) : [g.away, g.home];
+  return teams.map(function(t) { return { team: t, p: bracketWinProb(t, g) }; })
+    .filter(function(x) { return x.p > 0; })
+    .sort(function(a, b) { return b.p - a.p; });
+}
+
 // True when picking in g can change what a later bracket game allows.
 function feedsBracketGame(g) {
   return !!g && GAMES.some(function(x) { return x.slots && x.slots.some(function(sl) { return String(sl.feed) === String(g.id); }); });

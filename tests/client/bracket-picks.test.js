@@ -104,3 +104,37 @@ test("Send picks puts a bracket pick's answer in the official form link", async 
   assert.strictEqual(r.filled, 1);
   assert.ok(r.url.includes(encodeURIComponent(m.games[String(title.id)].entry) + "=ND"), r.url);
 });
+
+test("pick sheet order: playoff by round (feeders ahead of what they feed), then the other bowls", () => {
+  reset();
+  const order = pickSheetOrder();
+  const rounds = order.map(bracketRound);
+  const firstBowl = rounds.indexOf(-1);
+  assert.ok(firstBowl > 0 && rounds.slice(firstBowl).every((r) => r === -1), "bowls after every playoff game");
+  assert.deepStrictEqual(rounds.slice(0, firstBowl), [...rounds.slice(0, firstBowl)].sort((a, b) => a - b), "rounds ascend");
+  assert.strictEqual(order[firstBowl - 1].bowl, "National Championship");
+  assert.strictEqual(order.length, global.GAMES.length, "no game lost or doubled");
+  for (const g of order) for (const sl of g.slots || []) if (sl.feed) {
+    assert.ok(order.findIndex((x) => String(x.id) === String(sl.feed)) < order.indexOf(g), "feeder " + sl.feed + " before " + g.id);
+  }
+  global.GAMES = global.GAMES.filter((g) => !g.choices).map((g) => ({ ...g, bowl: "" }));
+  assert.deepStrictEqual(pickSheetOrder().map((g) => g.id), global.GAMES.map((g) => g.id), "no playoff: slate order unchanged");
+});
+
+test("reach chances: real first-round odds, an even 50% in later rounds; seeds always get there", () => {
+  reset();
+  const tt = frGame("TTech");
+  const saved = global.getTeamWinProb;
+  global.getTeamWinProb = (g, side) => (g.id === tt.id ? (side === "away" ? 0.34 : 0.66) : 0.5);
+  try {
+    const fiesta = bowl("Fiesta Bowl");
+    assert.strictEqual(bracketReachProb("Utah", fiesta), 1);
+    assert.strictEqual(bracketReachProb("Miami", fiesta), 0.66);
+    assert.strictEqual(bracketReachProb("Georgia", fiesta), 0, "not in this half");
+    assert.strictEqual(bracketReachProb("Miami", bowl("Sugar Bowl")), 0.33);
+    assert.deepStrictEqual(bracketWinners(tt).map((x) => x.team), ["Miami", "Texas Tech"]);
+    assert.ok(Math.abs(bracketWinners(fiesta).reduce((s, x) => s + x.p, 0) - 1) < 1e-9, "winner chances sum to 1");
+    assert.deepStrictEqual(bracketTeamSource("Utah"), { g: fiesta, isAway: false }, "seed's own bracket game");
+    assert.strictEqual(bracketTeamSource("Miami").g.id, tt.id);
+  } finally { global.getTeamWinProb = saved; }
+});

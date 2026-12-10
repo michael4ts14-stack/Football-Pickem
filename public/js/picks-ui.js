@@ -153,34 +153,53 @@ function teamPickButtonHtml(g, isAway, pickedName, isLocked, ownInfo) {
   '</button>';
 }
 
-// Bowl Season playoff game: one button per team your bracket can send here (your winner of each
-// feeder game, plus a seeded team). Before the feeder picks there's nothing to choose yet.
+// Bowl Season playoff game: one spot per bracket slot, laid out like a regular card (first slot
+// left, second right). A slot holds the team your bracket sends there, or, while its feeder game
+// has no pick, a disabled spot naming that game with the teams that could arrive.
 function bracketPickButtonsHtml(g, pickedName, isLocked) {
-  var picksMap = getMyPicksMap();
+  var picksMap = getMyPicksMap() || {};
   var opts = bracketOptionsFor(g, picksMap);
-  var pts = g.mondayAwayPts || g.awayPts || g.mult || 1;
-  // A feeder game you haven't picked yet gets a disabled spot naming it, so the card says what to do.
-  var waiting = (g.slots || []).map(function(sl) {
+  var pts = g.mult || g.mondayAwayPts || g.awayPts || 1;
+  var slots = g.slots || opts.map(function(t) { return { team: t }; });
+  var html = slots.map(function(sl, si) {
+    var side = si === 0 ? " is-away" : " is-home";
     var f = sl.feed ? findGameById(sl.feed) : null;
-    if (!f || getResolvedPickForGame(picksMap || {}, f, false)) return "";
-    var label = f.choices ? (f.bowl || "the earlier playoff game") : (f.away + " vs " + f.home);
-    return '<button type="button" class="team-pick is-locked" disabled aria-disabled="true">' +
-      '<span class="team-pick-text"><span class="team-pick-name-row"><span class="team-pick-name">' + escapeShellHtml((f.bowl || "Playoff") + " winner") + '</span></span>' +
-      '<span class="team-pick-sub">Pick ' + escapeShellHtml(label) + ' first</span></span></button>';
-  }).join("");
-  if (!opts.length && !waiting) return '<p class="bracket-note">Pick the earlier playoff games first.</p>';
-  return waiting + opts.map(function(team) {
+    var team = f ? getResolvedPickForGame(picksMap, f, false) : sl.team;
+    team = team ? choicePickTeam(team, g) : null;
+    if (!team || opts.indexOf(team) === -1) {
+      var label = f ? (f.choices ? (f.bowl || "the earlier playoff game") : (f.away + " vs " + f.home)) : "the earlier playoff games";
+      var could = f ? bracketWinners(f).slice(0, 4).map(function(x) { return x.team + " " + Math.round(x.p * 100) + "%"; }).join(" · ") : "";
+      return '<button type="button" class="team-pick is-waiting' + side + '" disabled aria-disabled="true">' +
+        '<span class="team-pick-text">' +
+          '<span class="team-pick-name-row"><span class="team-pick-name">' + escapeShellHtml(f && f.choices && f.bowl ? f.bowl + " winner" : "Winner") + '</span></span>' +
+          '<span class="team-pick-sub">Pick ' + escapeShellHtml(label) + ' first</span>' +
+          (could ? '<span class="team-pick-stats" title="Chance each team gets here (later rounds est. 50/50)">' + escapeShellHtml(could) + '</span>' : '') +
+        '</span></button>';
+    }
     var picked = !!pickedName && isSameTeamPick(pickedName, team, g);
     var idx = -1;
     for (var i = 0; i < g.choices.length; i++) if (g.choices[i].team === team) idx = i;
-    return '<button type="button" class="team-pick' + (picked ? ' is-picked' : '') + (isLocked ? ' is-locked' : '') + '"' +
+    var src = bracketTeamSource(team);
+    var rec = src ? parseTeamRecord(src.isAway ? src.g.awayRec : src.g.homeRec) : {};
+    var sub = [rec.rank ? "#" + rec.rank : "", /^\d{1,2}-\d{1,2}$/.test(rec.record || "") ? rec.record : ""].filter(Boolean).join(" · ");
+    var reach = bracketReachProb(team, g);
+    var stats = '<span class="mult-badge mult-' + Math.min(pts, 4) + '">' + pts + 'x</span>';
+    if (!SIMPLE_UI_MODE) {
+      var tip = ' title="No line until this matchup is set: chance to get here from your earlier games, times an even 50% to win it."';
+      stats += (reach < 1 ? '<span' + tip + '>Reach ' + Math.round(reach * 100) + '%</span>' : '') +
+        '<span' + tip + '>EV ' + (pts * reach * 0.5).toFixed(2) + ' est.</span>';
+    }
+    return '<button type="button" class="team-pick' + side + (picked ? ' is-picked' : '') + (isLocked ? ' is-locked' : '') + '"' +
         ' aria-pressed="' + picked + '" aria-label="' + escapeShellHtml((picked ? "Picked: " : "Pick ") + team + ", " + pts + "x") + '" onclick="pickBracketTeam(' + g.id + ', ' + idx + ')">' +
+      (src ? teamLogoHtml(src.g, src.isAway) : '') +
       '<span class="team-pick-text">' +
         '<span class="team-pick-name-row"><span class="team-pick-name">' + escapeShellHtml(team) + '</span></span>' +
-        '<span class="team-pick-stats"><span class="mult-badge mult-' + Math.min(pts, 3) + '">' + pts + 'x</span></span>' +
+        '<span class="team-pick-sub">' + escapeShellHtml(sub) + '</span>' +
+        '<span class="team-pick-stats">' + stats + '</span>' +
       '</span>' +
     '</button>';
   }).join("");
+  return html || '<p class="bracket-note">Pick the earlier playoff games first.</p>';
 }
 
 function countTeamInjuries(list) {
@@ -247,6 +266,8 @@ function gamePassesPicksFilter(g, myPick, q, ownInfo, h2h) {
   return true;
 }
 
+var PICK_SHEET_HEADS = ["Bowl games", "First round", "Quarterfinals · 2x", "Semifinals · 3x", "National Championship · 4x"];
+
 function renderPickCardsHtml() {
   if (isAwaitingFirstSlate()) {
     return CLOUD_LOAD_TIMED_OUT
@@ -264,8 +285,11 @@ function renderPickCardsHtml() {
   var openPanels = (SIMPLE_CARD_LAYOUT_STYLE === "detailed");
   var html = "";
 
-  for (var i = 0; i < GAMES.length; i++) {
-    var g = GAMES[i];
+  var order = pickSheetOrder();
+  var hasBracket = order.length && bracketRound(order[0]) >= 0;
+  var lastHead = null;
+  for (var i = 0; i < order.length; i++) {
+    var g = order[i];
     var myPick = hidden ? null : getResolvedPickForGame(picks, g, false);
     var ownInfo = null;
     try { ownInfo = getGamePoolOwnership(g); } catch (e1) {}
@@ -312,6 +336,14 @@ function renderPickCardsHtml() {
     }
 
     var alert = liveAlertForGame(g);
+    if (hasBracket) { // Bowl Season: the playoff first, by round, then the other bowls
+      var head = PICK_SHEET_HEADS[bracketRound(g) + 1];
+      if (head !== lastHead) {
+        html += (bracketRound(g) === 0 ? '<h2 class="pick-section-title">College Football Playoff</h2>' : '') +
+          (bracketRound(g) < 0 ? '<h2 class="pick-section-title">Bowl games</h2>' : '<h3 class="pick-round-title">' + head + '</h3>');
+        lastHead = head;
+      }
+    }
     html +=
       '<article class="pick-card' + (myPick ? '' : ' is-missing') + liveAlertClass(alert) + '" id="game-card-' + g.id + '" aria-label="' + escapeShellHtml(matchup) + '" onclick="onPickCardClick(event, ' + g.id + ')">' +
         liveAlertBadgesHtml(alert) +
@@ -587,7 +619,7 @@ function renderGameDetailSheet() {
   }
 
   body.innerHTML =
-    '<p class="sheet-meta">' + escapeShellHtml([(k.day ? k.day + " " : "") + k.time, k.net, g.mondayPoolLine || g.poolLine].filter(Boolean).join(" · ")) + '</p>' +
+    '<p class="sheet-meta">' + escapeShellHtml([(k.day ? k.day + " " : "") + k.time, k.net, g.choices ? "" : (g.mondayPoolLine || g.poolLine)].filter(Boolean).join(" · ")) + '</p>' +
     (g.choices
       ? '<div class="pick-card-teams sheet-teams is-bracket">' + bracketPickButtonsHtml(g, myPick, locked) + '</div>'
       : '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>') +
@@ -692,15 +724,21 @@ applyPreset = function() {
 // tie-breaker card, with a jump to the next game that still needs a pick.
 function myPickSummary() {
   var picks = getMyPicksMap();
-  var out = { done: 0, total: GAMES.length, maxPts: 0, x1: 0, x2: 0, x3: 0, missing: [], lines: [] };
-  for (var i = 0; i < GAMES.length; i++) {
-    var g = GAMES[i];
+  var out = { done: 0, total: GAMES.length, maxPts: 0, x1: 0, x2: 0, x3: 0, playoff: 0, missing: [], lines: [] };
+  var order = pickSheetOrder();
+  for (var i = 0; i < order.length; i++) {
+    var g = order[i];
     var pick = getResolvedPickForGame(picks, g, false);
     if (!pick) { out.missing.push(g); out.lines.push(g.id + ". " + g.away + " at " + g.home + ": no pick"); continue; }
     var isAway = isSameTeamPick(pick, g.away, g);
     var pts = getGamePickPts(g, isAway);
     out.done++;
     out.maxPts += pts;
+    if (g.choices) { // playoff bracket pick: its round's multiplier, not an underdog
+      out.playoff++;
+      out.lines.push(g.id + ". " + pick + " (" + pts + "x) in the " + (g.bowl || "playoff"));
+      continue;
+    }
     if (pts >= 3) out.x3++; else if (pts === 2) out.x2++; else out.x1++;
     out.lines.push(g.id + ". " + pick + " (" + pts + "x) over " + (isAway ? g.home : g.away));
   }
@@ -723,7 +761,9 @@ function renderPickStatusLines() {
 function jumpToNextUnpicked() {
   var s = myPickSummary();
   if (!s.missing.length) return;
-  var g = s.missing[0];
+  // First unpicked game you can pick now (a playoff game waits for its earlier games).
+  var picks = getMyPicksMap() || {};
+  var g = s.missing.filter(function(x) { return !x.choices || bracketOptionsFor(x, picks).length; })[0] || s.missing[0];
   var card = document.getElementById("game-card-" + g.id);
   if (!card) {
     // A filter or search is hiding it: show every game first.
@@ -754,7 +794,7 @@ function myPicksSummaryText() {
   var s = myPickSummary();
   var name = getProfileDisplayMeta(activeProfile).name;
   return "Separated at Turf " + (state.weekLabel || ("Week " + state.currentWeek)) + " picks: " + name + "\n" +
-    s.done + "/" + s.total + " picked · " + s.x1 + " favorites (1x) · " + s.x2 + " 2x dogs · " + s.x3 + " 3x dogs · max " + s.maxPts + " pts\n" +
+    s.done + "/" + s.total + " picked · " + s.x1 + " favorites (1x) · " + s.x2 + " 2x dogs · " + s.x3 + " 3x dogs · " + (s.playoff ? s.playoff + " playoff · " : "") + "max " + s.maxPts + " pts\n" +
     "Tiebreaker: " + (s.tiebreaker || "not set") + "\n\n" + s.lines.join("\n");
 }
 
@@ -806,11 +846,12 @@ function openPicksReviewSheet() {
       '<div><span class="review-num">' + s.done + '/' + s.total + '</span><span>picked</span></div>' +
       '<div><span class="review-num">' + s.x1 + '</span><span>favorites (1x)</span></div>' +
       '<div><span class="review-num">' + (s.x2 + s.x3) + '</span><span>underdogs (' + s.x2 + ' at 2x, ' + s.x3 + ' at 3x)</span></div>' +
+      (s.playoff ? '<div><span class="review-num">' + s.playoff + '</span><span>playoff picks</span></div>' : '') +
       '<div><span class="review-num">' + s.maxPts + '</span><span>max points</span></div>' +
     '</div>' +
     '<p class="sheet-meta">Tiebreaker: <strong>' + escapeShellHtml(s.tiebreaker || "not set") + '</strong></p>' +
     (s.missing.length
-      ? '<p class="review-warn">No pick yet: ' + s.missing.map(function(g) { return escapeShellHtml(g.awayCode + " at " + g.homeCode); }).join(", ") + '</p>'
+      ? '<p class="review-warn">No pick yet: ' + s.missing.map(function(g) { return escapeShellHtml(g.choices ? (g.bowl || "Playoff game") : g.awayCode + " at " + g.homeCode); }).join(", ") + '</p>'
       : '') +
     '<div class="review-actions">' +
       '<button type="button" class="btn-submit is-ready" onclick="closePanelSheet(); lockAndSavePicks();">' + (s.missing.length ? 'Lock anyway' : 'Lock picks') + '</button>' +

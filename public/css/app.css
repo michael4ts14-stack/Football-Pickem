@@ -304,6 +304,10 @@ body.simple-ui-mode #flt-sway, body.simple-ui-mode #flt-diffs { display: none; }
 /* Bowl Season playoff games: any number of bracket choices, wrapping two per row. */
 .bracket-note { margin: 0 0 6px; font-size: 13px; color: var(--text-muted); }
 .pick-card-teams.is-bracket > .bracket-note { grid-column: 1 / -1; margin: 0; }
+.pick-section-title { grid-column: 1 / -1; margin: 14px 2px 0; font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--text); }
+.pick-round-title { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.team-pick.is-waiting { cursor: default; border-style: dashed; opacity: 0.75; }
+.team-pick.is-waiting .team-pick-sub, .team-pick.is-waiting .team-pick-stats { white-space: normal; }
 .team-pick {
   position: relative; display: flex; align-items: center; gap: 10px; min-height: 60px; min-width: 0; padding: 10px;
   background: var(--raised); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text);
@@ -328,6 +332,7 @@ body.simple-ui-mode #flt-sway, body.simple-ui-mode #flt-diffs { display: none; }
 }
 .mult-badge.mult-2, .mult-badge.mult-3 { border-color: var(--text); color: var(--text); }
 .mult-badge.mult-3 { background: var(--text); color: var(--bg); }
+.mult-badge.mult-4 { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .team-pick.is-picked .mult-badge { border-color: var(--on-accent); color: var(--on-accent); background: transparent; }
 .team-pick.is-picked .mult-badge.mult-3 { background: var(--on-accent); color: var(--accent); }
 
