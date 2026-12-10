@@ -138,3 +138,21 @@ test("reach chances: real first-round odds, an even 50% in later rounds; seeds a
     assert.strictEqual(bracketTeamSource("Miami").g.id, tt.id);
   } finally { global.getTeamWinProb = saved; }
 });
+
+test("bracket tree: each person's path, first round to champion, hidden picks masked", () => {
+  reset();
+  const src = fs.readFileSync(path.join(__dirname, "../../public/js/picks-ui.js"), "utf8");
+  global.escapeShellHtml = (s) => String(s);
+  global.teamLogoHtml = () => "";
+  global.getGameSituation = () => ({ myPickStatus: null });
+  global.PICK_STATUS_WORDS = {};
+  vm.runInThisContext(src.slice(src.indexOf("// ---------- Playoff bracket tree")));
+  const picks = { [frGame("TTech").id]: "Texas Tech", [bowl("Fiesta Bowl").id]: "Texas Tech",
+    [bowl("Sugar Bowl").id]: "Texas Tech", [bowl("National Championship").id]: "Texas Tech" };
+  const html = bracketTreeHtml(picks, null, false);
+  assert.strictEqual((html.match(/class="bt-match/g) || []).length, 11, "4 first round + 4 + 2 + 1");
+  assert.match(html, /bt-champ[^]*is-picked[^]*TTech/, "champion shows the title pick");
+  const hidden = bracketTreeHtml(picks, () => true, false);
+  assert.doesNotMatch(hidden, /is-picked/, "hidden picks show no team");
+  assert.strictEqual(bracketTreeHtml({}, null, false).includes("No pick"), true);
+});

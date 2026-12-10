@@ -339,7 +339,7 @@ function renderPickCardsHtml() {
     if (hasBracket) { // Bowl Season: the playoff first, by round, then the other bowls
       var head = PICK_SHEET_HEADS[bracketRound(g) + 1];
       if (head !== lastHead) {
-        html += (bracketRound(g) === 0 ? '<h2 class="pick-section-title">College Football Playoff</h2>' : '') +
+        html += (bracketRound(g) === 0 ? '<h2 class="pick-section-title">College Football Playoff</h2>' + bracketTreeHtml(picks, null, true) : '') +
           (bracketRound(g) < 0 ? '<h2 class="pick-section-title">Bowl games</h2>' : '<h3 class="pick-round-title">' + head + '</h3>');
         lastHead = head;
       }
@@ -859,4 +859,64 @@ function openPicksReviewSheet() {
       '<button type="button" class="btn-sm" onclick="closePanelSheet()">Keep editing</button>' +
     '</div>';
   bd.hidden = false;
+}
+
+// ---------- Playoff bracket tree ----------
+// One person's playoff path, first round to champion. isHidden(gameId) masks picks not yet
+// public; clickable makes each game open its detail sheet (your own sheet).
+var BRACKET_TREE_HEADS = ["First round", "Quarters 2x", "Semis 3x", "Title 4x"];
+function bracketEliminated() {
+  var out = [];
+  GAMES.forEach(function(g) {
+    var ls = LIVE_SCORES[g.id];
+    if (!ls || !ls.completed || ls.awayScore === ls.homeScore || (bracketRound(g) < 0)) return;
+    out.push(ls.awayScore > ls.homeScore ? g.home : g.away);
+  });
+  return out;
+}
+function bracketTreeHtml(picks, isHidden, clickable) {
+  picks = picks || {};
+  isHidden = isHidden || function() { return false; };
+  var root = null;
+  GAMES.forEach(function(g) { if (g.choices && !feedsBracketGame(g) && (!root || bracketRound(g) > bracketRound(root))) root = g; });
+  if (!root) return "";
+  var cells = [], row = 2, maxR = 0, out = bracketEliminated();
+  var isOut = function(t) { return out.some(function(x) { return isSameTeamPick(t, x); }); };
+  var pickOf = function(g) { return g && !isHidden(g.id) ? getResolvedPickForGame(picks, g, false) : null; };
+  (function place(g) { // a game spans the rows of the games feeding it
+    var r = Math.max(0, bracketRound(g)), start = row;
+    maxR = Math.max(maxR, r);
+    (g.slots || []).forEach(function(sl) { var f = sl.feed && findGameById(sl.feed); if (f) place(f); });
+    if (row === start) row++;
+    cells.push({ g: g, col: r + 1, row: start, span: row - start });
+  })(root);
+  var teamLine = function(g, team, pick, sit) {
+    if (!team) return '<span class="bt-team is-tbd">' + (team === null ? '?' : 'TBD') + '</span>';
+    var picked = pick && isSameTeamPick(team, pick, g);
+    var w = picked && sit ? PICK_STATUS_WORDS[sit.myPickStatus] : null;
+    var cls = picked ? ' is-picked' + (w ? ' ' + w[1] : (isOut(team) ? ' is-out' : '')) : '';
+    var src = bracketTeamSource(team);
+    return '<span class="bt-team' + cls + '">' + (src ? teamLogoHtml(src.g, src.isAway) : '') +
+      '<span class="bt-name">' + escapeShellHtml(src ? (src.isAway ? src.g.awayCode : src.g.homeCode) || team : team) + '</span></span>';
+  };
+  var html = "";
+  for (var c = 0; c <= maxR; c++) html += '<div class="bt-head" style="grid-column:' + (c + 1) + '">' + BRACKET_TREE_HEADS[c] + '</div>';
+  html += '<div class="bt-head" style="grid-column:' + (maxR + 2) + '">Champion</div>';
+  cells.forEach(function(x) {
+    var g = x.g, pick = pickOf(g);
+    var sides = g.slots
+      ? g.slots.map(function(sl) { if (!sl.feed) return sl.team; var f = findGameById(sl.feed); return isHidden(sl.feed) ? null : (pickOf(f) || ""); })
+      : [g.away, g.home];
+    var sit = pick ? getGameSituation(LIVE_SCORES[g.id], g, picks) : null;
+    var tag = clickable ? 'button type="button" onclick="openGameDetail(' + g.id + ')"' : 'div';
+    html += '<' + tag + ' class="bt-match' + (g === root ? ' is-root' : '') + '" style="grid-column:' + x.col + ';grid-row:' + x.row + ' / span ' + x.span + '"' +
+      ' title="' + escapeShellHtml(g.bowl || (g.away + ' at ' + g.home)) + '">' +
+      '<span class="bt-bowl">' + escapeShellHtml(g.bowl || '') + '</span>' +
+      sides.map(function(t) { return teamLine(g, t, pick, sit); }).join('') +
+      '</' + (clickable ? 'button' : 'div') + '>';
+  });
+  var champ = pickOf(root);
+  html += '<div class="bt-champ" style="grid-column:' + (maxR + 2) + ';grid-row:2 / span ' + (row - 2) + '">' +
+    (champ ? teamLine(root, champ, champ, getGameSituation(LIVE_SCORES[root.id], root, picks)) : '<span class="bt-team is-tbd">' + (isHidden(root.id) ? '?' : 'No pick') + '</span>') + '</div>';
+  return '<div class="bracket-tree-wrap"><div class="bracket-tree" style="grid-template-columns:repeat(' + (maxR + 2) + ',minmax(96px,1fr));grid-template-rows:auto repeat(' + (row - 2) + ',minmax(64px,auto))">' + html + '</div></div>';
 }

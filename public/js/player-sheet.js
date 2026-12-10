@@ -53,6 +53,12 @@ function playerPicksHtml(desc) {
   return rows ? '<ol class="pp-list">' + rows + '</ol>' : '<p class="muted-note">No picks yet.</p>';
 }
 
+function playerBracketHtml(desc) {
+  if (!desc || !desc.hasPicks || desc.isHiddenForGame(null)) return '';
+  var tree = bracketTreeHtml(desc.picks, function(id) { return desc.isHiddenForGame(id); }, false);
+  return tree ? '<section class="sheet-section"><h3 class="sheet-h">Playoff bracket</h3>' + tree + '</section>' : '';
+}
+
 function openPlayerSheet(name) {
   if (!name) return;
   var list = computeStandingsRows();
@@ -71,6 +77,7 @@ function openPlayerSheet(name) {
   var rival = isMyRival(name);
   var full = !rival && getMyRivals().length >= RIVALS_MAX;
   var status = String(r.breakdown || "").replace(/<[^>]*>/g, "").replace(/[^\x20-\x7E·•]/g, "").trim();
+  var desc = playerPicksDescriptor(name);
   var kv = function(label, val) { return '<div class="kv"><span>' + label + '</span><strong>' + val + '</strong></div>'; };
 
   body.innerHTML =
@@ -89,7 +96,8 @@ function openPlayerSheet(name) {
       kv("New total", '<span class="pp-total">' + r.seasonPts + '</span>') +
       (status ? kv("Status / multipliers", escapeShellHtml(status)) : '') +
     '</section>' +
-    '<section class="sheet-section"><h3 class="sheet-h">Picks</h3>' + playerPicksHtml(playerPicksDescriptor(name)) + '</section>';
+    playerBracketHtml(desc) +
+    '<section class="sheet-section"><h3 class="sheet-h">Picks</h3>' + playerPicksHtml(desc) + '</section>';
   bd.hidden = false;
 }
 

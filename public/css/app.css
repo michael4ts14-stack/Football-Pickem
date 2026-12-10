@@ -306,6 +306,21 @@ body.simple-ui-mode #flt-sway, body.simple-ui-mode #flt-diffs { display: none; }
 .pick-card-teams.is-bracket > .bracket-note { grid-column: 1 / -1; margin: 0; }
 .pick-section-title { grid-column: 1 / -1; margin: 14px 2px 0; font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--text); }
 .pick-round-title { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.bracket-tree-wrap { grid-column: 1 / -1; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+.bracket-tree { display: grid; column-gap: 14px; row-gap: 8px; min-width: min-content; }
+.bt-head { grid-row: 1; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.bt-match, .bt-champ { position: relative; align-self: center; display: flex; flex-direction: column; gap: 3px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; text-align: left; }
+button.bt-match { cursor: pointer; }
+.bt-match::after { content: ""; position: absolute; left: 100%; top: 50%; width: 14px; border-top: 1px solid var(--border); }
+.bt-champ { border-color: var(--accent); }
+.bt-bowl { font-size: 10px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-team { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 6px; font-size: 13px; color: var(--text-muted); }
+.bt-team .team-logo { width: 20px; height: 20px; }
+.bt-team .team-logo-code { font-size: 7px; }
+.bt-team.is-picked { color: var(--text); font-weight: 700; background: var(--surface); outline: 1px solid var(--accent); }
+.bt-team.is-picked.is-win { outline-color: var(--win); color: var(--win); }
+.bt-team.is-picked.is-loss, .bt-team.is-picked.is-out { outline-color: var(--loss); color: var(--loss); text-decoration: line-through; }
+.bt-team.is-tbd { font-style: italic; }
 .team-pick.is-waiting { cursor: default; border-style: dashed; opacity: 0.75; }
 .team-pick.is-waiting .team-pick-sub, .team-pick.is-waiting .team-pick-stats { white-space: normal; }
 .team-pick {
