@@ -889,6 +889,7 @@ async function syncSlateNow() {
     if (s.skipped) say("The bot is already running. Try again in a minute. (" + (s.reason || "") + ")");
     else if (s.errors && s.errors.length) say("Problem: " + s.errors.join(" | ") + " (click the Bot pill for the log)");
     else if (s.importedGames) say("Loaded " + s.importedGames + " games for the new week.");
+    else if (s.importedPoolMembers) say("Loaded picks for " + s.importedPoolMembers + " players from " + (s.latestFileName || "the latest sheet") + ".");
     else say("Done. Checked " + (s.scannedMessages || 0) + " emails; nothing new to load. On " + (state.weekLabel || "the current week") + ".");
   } catch (e) {
     say("Couldn't run the bot: " + (e && e.message ? e.message : e));
