@@ -166,6 +166,7 @@ function cmMobileSubmissionsHtml() {
       '<button type="button" class="btn-sm" onclick="commishAutoFillMissingPlayers(\'chalk\')">⚡ Auto-fill missing (' + missing + ')</button>' +
       '<button type="button" class="btn-sm" onclick="triggerWedThuAutomatedNudge()">⏰ Send nudge</button>' +
       '<button type="button" class="btn-sm" onclick="triggerSaturdayMorningMasterSheetBroadcast()">📊 Sat reveal &amp; CSV</button>' +
+      '<button type="button" class="btn-sm" onclick="syncSlateNow()" title="Re-reads the latest pick\'em spreadsheet email and reloads everyone\'s picks">🔄 Re-scan sheet</button>' +
     '</div>' +
     '<ul class="cm-m-list" id="cm-m-list">' + cards + '</ul>' +
     '<p class="cm-m-empty" id="cm-m-empty" hidden>No players match.</p>';
