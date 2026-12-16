@@ -148,3 +148,26 @@ test("receipts and sheet cells: a playoff pick is any team in that question's an
   assert.strictEqual(r.picks[fiesta.id], "Miami");
   assert.strictEqual(r.picks[byBowl(games, "National Championship").id], "Utah");
 });
+
+// The Bowl Season .xlsx Picks tab has no team-name header: Dates / Channel / Time rows, then
+// players. Column N is game N. Bracket columns must not be lost to (or overwrite) first-round games.
+test("Bowl Season sheet: every player gets all 47 picks, bracket columns included", () => {
+  const h = loadBot({ cloud: cloud(), extraFetch: formFetch });
+  const games = J(h.ctx.scrapeGoogleFormGames("https://docs.google.com/forms/d/e/x/viewform"));
+  const code = (b, t) => byBowl(games, b).choices.find((c) => c.team === t).code;
+  const bracket = { "Fiesta Bowl": "Utah", "Cotton Bowl": "Tennessee", "Peach Bowl": "Georgia", "Rose Bowl": "Texas",
+    "Orange Bowl": "Georgia", "Sugar Bowl": "Tennessee", "National Championship": "Georgia" };
+  const row = (name, first) => [name].concat(games.map((g) => g.choices ? code(g.bowl, bracket[g.bowl]) : (first[g.id] || g.awayCode)), ["220", "31-20"]);
+  const iowaTenn = games.find((g) => !g.choices && (g.awayCode === "Iowa" || g.homeCode === "Iowa"));
+  const tennCode = iowaTenn.awayCode === "Iowa" ? iowaTenn.homeCode : iowaTenn.awayCode;
+  const grid = [["College Football Pick'em 2026 - Bowl Season"], [], ["Dates"].concat(games.map(() => "Dec. 15")),
+    ["Channel"].concat(games.map(() => "ESPN")), ["Time (CT)"].concat(games.map(() => "06:30:00")),
+    row("Adam L", { [iowaTenn.id]: tennCode }), row("Bob S", { [iowaTenn.id]: "Iowa" })];
+  const res = J(h.ctx.parsePoolSpreadsheetGrid(grid, games, {}));
+  const pm = res.poolMembers || res;
+  for (const p of pm) assert.strictEqual(Object.keys(p.picks).length, 47, p.name);
+  const bob = pm.find((p) => p.name.startsWith("Bob"));
+  assert.strictEqual(bob.picks[byBowl(games, "Cotton Bowl").id], "Tennessee");
+  assert.strictEqual(bob.picks[byBowl(games, "National Championship").id], "Georgia");
+  assert.strictEqual(bob.picks[iowaTenn.id], iowaTenn.away === "Iowa" || iowaTenn.awayCode === "Iowa" ? iowaTenn.away : iowaTenn.home, "first-round pick not overwritten by a later Tennessee column");
+});

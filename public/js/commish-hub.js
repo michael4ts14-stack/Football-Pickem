@@ -251,7 +251,7 @@ function commishWeekBarHtml() {
     item("Deadline", esc(pickDeadlineLabel()) + (lateDeadline ? ' <strong>· after the first kickoff (' + esc(firstKick) + ')</strong>' : ""), go("locks", "Change"), lateDeadline) +
     item("Bulletin", bulletin ? "“" + esc(bulletin.slice(0, 60)) + (bulletin.length > 60 ? "…" : "") + "”" : "none", go("comms", bulletin ? "Edit" : "Add"), /^test/i.test(bulletin)) +
     item("Bot", gm ? ((gm.ok === false ? "errors · " : "ok · ") + esc(formatAgo(gm.lastRunAt))) : "no data",
-      '<button type="button" class="btn-sm" onclick="syncSlateNow()">Sync slate</button><button type="button" class="btn-sm" onclick="openBotLog()">Log</button>', gm && gm.ok === false) +
+      '<button type="button" class="btn-sm" onclick="syncSlateNow()" title="Re-reads the latest pick'em spreadsheet email and reloads everyone's picks">Re-scan sheet</button><button type="button" class="btn-sm" onclick="openBotLog()">Log</button>', gm && gm.ok === false) +
   '</section>';
 }
 

@@ -1084,10 +1084,12 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
       } else if (tbCol === -1 && (hLow.indexOf("tie") !== -1 || hLow === "tb" || hLow.indexOf("score") !== -1 || hLow.indexOf("tie-brkr") !== -1 || hLow.indexOf("om / tex") !== -1)) {
         tbCol = c;
       } else {
-        // Test if header matches a game
+        // Test if header matches a game (each game claims one column: a "Tenn" pick in the
+        // Cotton Bowl column must not map to the Iowa/Tennessee game a second time)
         for (var gi = 0; gi < gamesList.length; gi++) {
           var gObj = gamesList[gi];
           if (colToGameId[c] !== undefined) continue;
+          if (Object.keys(colToGameId).some(function(k) { return colToGameId[k] === gObj.id; })) continue;
           if (headerMatchesGame_(hCell, gObj) || resolveBotSheetTeam(hCell, gObj)) {
             colToGameId[c] = gObj.id;
             break;
@@ -1102,6 +1104,14 @@ function parsePoolSpreadsheetGrid(grid, gamesList, currentCloud) {
     for (var gSeq = 1; gSeq <= numGames; gSeq++) {
       colToGameId[gSeq] = gSeq;
     }
+  } else {
+    // Games no header matched (bracket columns read "Quarter / Final") take their slate column
+    // when it is free: column N is game N on the commissioner's sheet.
+    var mappedIds = {};
+    Object.keys(colToGameId).forEach(function(k) { mappedIds[colToGameId[k]] = true; });
+    gamesList.forEach(function(gm, idx) {
+      if (!mappedIds[gm.id] && colToGameId[idx + 1] === undefined && idx + 1 !== nameCol && idx + 1 !== priorPtsCol && idx + 1 !== tbCol) colToGameId[idx + 1] = gm.id;
+    });
   }
 
   // STEP 2: Process contestant rows
