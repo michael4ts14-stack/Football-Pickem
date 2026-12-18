@@ -370,7 +370,7 @@ function renderInjColumn(teamName, list) {
       var it = list[i];
       if (!it) continue;
       var stCode = it.st || "FULL";
-      var stClass = "st-" + stCode;
+      var stClass = "st-" + stCode.replace(/\s+/g, "");
       var stLabel = stCode === "FULL" ? "ACTIVE" : stCode;
       if (!it.p || isPlaceholderText(it.p) || isPlaceholderText(it.note)) continue; // made-up rows from older slates
       var esc = typeof escapeShellHtml === "function" ? escapeShellHtml : function(x) { return String(x); };

@@ -329,8 +329,11 @@ function parseSingleEspnDrive(drv, g, ls, driveIndex) {
   };
 }
 
-function normalizeInjuryStatusCode(rawStatus) {
+// Bowl season: players sit out for the portal, the draft or by choice; those are outs too.
+var OPT_OUT_RE = /\bopt(?:ed|s|ing)?[ -]?out|transfer portal|\bportal\b|nfl draft|declared for the draft|draft prep|not with the team|left the (?:team|program)/i;
+function normalizeInjuryStatusCode(rawStatus, note) {
   var s = String(rawStatus || "").toUpperCase();
+  if (OPT_OUT_RE.test(String(rawStatus || "") + " " + String(note || "")) || s === "OPTED OUT") return "OPTED OUT";
   if (s.indexOf("OUT") !== -1 || s.indexOf("IR") !== -1 || s.indexOf("INJURED RESERVE") !== -1) return "OUT";
   if (s.indexOf("DOUBT") !== -1 || s.indexOf("QUESTION") !== -1 || s === "Q" || s === "D") return "QUESTIONABLE";
   if (s.indexOf("PROB") !== -1 || s === "P") return "PROBABLE";
@@ -354,8 +357,8 @@ function computeKeyInjHeaderFromLists(g, forceRecompute) {
     for (var i = 0; i < list.length; i++) {
       var it = list[i];
       if (!it || !it.p || isPlaceholderText(it.p) || isStale2024InjuryPlayer(it.p)) continue;
-      if (it.st === "OUT" || it.st === "QUESTIONABLE") {
-        var icon = it.st === "OUT" ? "🚨 " : "⚠️ ";
+      if (it.st === "OUT" || it.st === "OPTED OUT" || it.st === "QUESTIONABLE") {
+        var icon = it.st === "QUESTIONABLE" ? "⚠️ " : "🚨 ";
         alerts.push(icon + (code || "").toUpperCase() + " " + (it.pos && it.pos !== "TEAM" && it.pos !== "POS" ? (it.pos + " ") : "") + it.p + " " + it.st);
         if (alerts.length >= 2) break;
       }
@@ -557,8 +560,8 @@ function applyCfbInjuriesData(data) {
         var pName = ath.displayName || ath.shortName || inj.displayName || "Player";
         if (isStale2024InjuryPlayer(pName)) continue;
         var pos = (ath.position && ath.position.abbreviation) ? ath.position.abbreviation : "POS";
-        var stCode = normalizeInjuryStatusCode(inj.status || (inj.type && inj.type.description));
         var det = (inj.details && (inj.details.type || inj.details.detail)) ? (inj.details.type || inj.details.detail) : "";
+        var stCode = normalizeInjuryStatusCode(inj.status || (inj.type && inj.type.description), det + " " + (inj.shortComment || ""));
         var comment = inj.shortComment || det || (inj.status ? ("Listed " + inj.status) : "ESPN Availability Report");
         var entry = { p: pName, pos: pos, st: stCode, note: comment };
 
@@ -606,8 +609,8 @@ function enrichGameFromEspnSummaryData(g, data) {
         var pName = ath.displayName || ath.shortName || "Player";
         if (isStale2024InjuryPlayer(pName)) continue;
         var pos = (ath.position && ath.position.abbreviation) ? ath.position.abbreviation : "POS";
-        var stCode = normalizeInjuryStatusCode(inj.status || (inj.type && inj.type.description));
         var det = (inj.details && (inj.details.type || inj.details.detail)) ? (inj.details.type || inj.details.detail) : "";
+        var stCode = normalizeInjuryStatusCode(inj.status || (inj.type && inj.type.description), det + " " + (inj.shortComment || ""));
         var comment = inj.shortComment || det || (inj.status ? ("Listed " + inj.status) : "ESPN Availability Report");
         var entry = { p: pName, pos: pos, st: stCode, note: comment };
         if (side === "away") awayInjList.push(entry);

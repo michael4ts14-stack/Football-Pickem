@@ -625,11 +625,36 @@ function enrichGameInjuries(g) {
       updated = true;
     }
   });
+  // Feed rows that are really opt-outs (portal, draft) read as such.
+  ["awayInj", "homeInj"].forEach(function(k) {
+    (g[k] || []).forEach(function(it) {
+      if (it && !it.manual && it.st !== "OPTED OUT" && normalizeInjuryStatusCode(it.st, it.note) === "OPTED OUT") { it.st = "OPTED OUT"; updated = true; }
+    });
+  });
+  // Commissioner-entered opt-outs and outs (no feed lists bowl opt-outs) go first.
+  [["awayInj", g.away], ["homeInj", g.home]].forEach(function(pair) {
+    var man = manualAvailabilityFor(pair[1]);
+    var rest = (g[pair[0]] || []).filter(function(it) {
+      return it && !it.manual && !man.some(function(m) { return String(m.p).toLowerCase() === String(it.p).toLowerCase(); });
+    });
+    var next = man.concat(rest);
+    if (JSON.stringify(next) !== JSON.stringify(g[pair[0]] || [])) { g[pair[0]] = next; updated = true; }
+  });
   var compHdr = computeKeyInjHeaderFromLists(g, true);
   if (compHdr !== (g.keyInjHeader || "")) {
     g.keyInjHeader = compHdr;
     updated = true;
   }
   return updated;
+}
+
+// Commissioner's availability list for a team: [{ p, pos, st, note, manual: true }].
+function manualAvailabilityFor(team) {
+  var all = (typeof state !== "undefined" && state.commissionerConfig && state.commissionerConfig.availabilityNotes) || {};
+  var k = injuryTeamKey(team), out = [];
+  Object.keys(all).forEach(function(t) {
+    if (t === team || injuryTeamKey(t) === k) (all[t] || []).forEach(function(it) { if (it && it.p) out.push({ p: it.p, pos: it.pos || "", st: it.st || "OPTED OUT", note: it.note || "", manual: true }); });
+  });
+  return out;
 }
 

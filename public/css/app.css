@@ -306,6 +306,11 @@ body.simple-ui-mode #flt-sway, body.simple-ui-mode #flt-diffs { display: none; }
 .pick-card-teams.is-bracket > .bracket-note { grid-column: 1 / -1; margin: 0; }
 .pick-section-title { grid-column: 1 / -1; margin: 14px 2px 0; font-family: var(--font-head); font-size: 20px; font-weight: 700; color: var(--text); }
 .pick-round-title { grid-column: 1 / -1; margin: 6px 2px 0; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }
+.avail-editor { margin-top: 10px; font-size: 13px; }
+.avail-editor summary { cursor: pointer; color: var(--accent); }
+.avail-form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.avail-form select, .avail-form input { min-width: 0; padding: 7px 9px; font-size: 13px; }
+.avail-list { margin: 8px 0 0; padding-left: 18px; }
 .bracket-tree-wrap { grid-column: 1 / -1; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
 .bracket-tree { display: grid; column-gap: 14px; row-gap: 8px; min-width: min-content; }
 .bt-head { grid-row: 1; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted); }

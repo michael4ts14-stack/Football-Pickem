@@ -536,6 +536,62 @@ function injurySourceHtml(g) {
   return '<p class="sheet-meta" style="margin-top:6px;">Source: ' + escapeShellHtml((INJURY_REPORTS && INJURY_REPORTS.source) || "injury report") + ' · updated ' + escapeShellHtml(formatAgo(at)) + '. Teams post reports through the week; a team with none listed has nothing reported yet.</p>';
 }
 
+// Commissioners: add or remove a player who opted out (portal, draft) or is out. Bowl opt-outs
+// are in no feed, so this is how they reach every player's game sheet.
+var AVAIL_STATUSES = [["OPTED OUT", "Opted out"], ["OPTED OUT|Transfer portal", "Transfer portal"], ["OPTED OUT|NFL Draft", "NFL Draft"], ["OUT", "Out (injury)"], ["QUESTIONABLE", "Questionable"]];
+function availabilityEditorHtml(g) {
+  if (typeof isVerifiedCommissioner !== "function" || !isVerifiedCommissioner()) return "";
+  var rows = "";
+  [g.away, g.home].forEach(function(team) {
+    manualAvailabilityFor(team).forEach(function(it, i) {
+      rows += '<li>' + escapeShellHtml(team + ": " + it.p + " · " + it.st + (it.note ? " · " + it.note : "")) +
+        ' <button type="button" class="link-btn" onclick="removeAvailabilityNote(' + g.id + ',' + (team === g.away ? 1 : 2) + ',' + i + ')">Remove</button></li>';
+    });
+  });
+  return '<details class="avail-editor"' + (rows ? ' open' : '') + '><summary>Commissioner: add an opt-out or out</summary>' +
+    (rows ? '<ul class="avail-list">' + rows + '</ul>' : '') +
+    '<div class="avail-form">' +
+      '<select id="avail-team" aria-label="Team"><option value="1">' + escapeShellHtml(g.away) + '</option><option value="2">' + escapeShellHtml(g.home) + '</option></select>' +
+      '<input type="text" id="avail-player" class="search-input" placeholder="Player name" aria-label="Player name" />' +
+      '<input type="text" id="avail-pos" class="search-input" placeholder="Pos (QB)" aria-label="Position" maxlength="5" />' +
+      '<select id="avail-status" aria-label="Status">' + AVAIL_STATUSES.map(function(s) { return '<option value="' + s[0] + '">' + s[1] + '</option>'; }).join('') + '</select>' +
+      '<input type="text" id="avail-note" class="search-input" placeholder="Note (optional)" aria-label="Note" />' +
+      '<button type="button" class="btn-sm" onclick="addAvailabilityNote(' + g.id + ')">Add</button>' +
+    '</div></details>';
+}
+function availabilityChanged_() {
+  saveCommissionerConfigToCloud();
+  GAMES.forEach(function(x) { enrichGameInjuries(x); });
+  if (typeof renderGameDetailSheet === "function") renderGameDetailSheet();
+  if (typeof renderGames === "function") renderGames();
+}
+function addAvailabilityNote(gameId) {
+  var g = findGameById(gameId), v = function(id) { var el = document.getElementById(id); return el ? String(el.value || "").trim() : ""; };
+  if (!g) return;
+  var p = v("avail-player");
+  if (!p) { showAppToast("Enter the player's name."); return; }
+  var team = v("avail-team") === "2" ? g.home : g.away;
+  var st = v("avail-status").split("|"), note = [st[1], v("avail-note")].filter(Boolean).join(" · ");
+  var cfg = ensureCommissionerConfig();
+  if (!cfg.availabilityNotes) cfg.availabilityNotes = {};
+  var list = (cfg.availabilityNotes[team] || []).filter(function(it) { return String(it.p).toLowerCase() !== p.toLowerCase(); });
+  list.push({ p: p.slice(0, 60), pos: v("avail-pos").toUpperCase().slice(0, 5), st: st[0], note: note.slice(0, 120), addedAt: new Date().toISOString() });
+  cfg.availabilityNotes[team] = list;
+  availabilityChanged_();
+  showAppToast("Added " + p + " (" + team + ") for everyone.");
+}
+function removeAvailabilityNote(gameId, side, idx) {
+  var g = findGameById(gameId), cfg = ensureCommissionerConfig();
+  if (!g || !cfg.availabilityNotes) return;
+  var team = side === 2 ? g.home : g.away;
+  var hit = manualAvailabilityFor(team)[idx];
+  if (!hit) return;
+  Object.keys(cfg.availabilityNotes).forEach(function(t) {
+    if (injuryTeamKey(t) === injuryTeamKey(team)) cfg.availabilityNotes[t] = cfg.availabilityNotes[t].filter(function(it) { return it.p !== hit.p; });
+  });
+  availabilityChanged_();
+}
+
 function closeGameDetail() {
   var bd = document.getElementById("detail-sheet-backdrop");
   if (bd) bd.hidden = true;
@@ -626,7 +682,7 @@ function renderGameDetailSheet() {
       : '<div class="pick-card-teams sheet-teams">' + teamPickButtonHtml(g, true, myPick, locked, sheetOwn) + teamPickButtonHtml(g, false, myPick, locked, sheetOwn) + '</div>') +
     (ls && ls.inProgress ? '<section class="sheet-section"><h3 class="sheet-h">Live</h3>' + gamecastHtml + '</section>' : '') +
     (typeof matchupSheetSectionsHtml === "function" ? matchupSheetSectionsHtml(g) : '') +
-    '<section class="sheet-section"><h3 class="sheet-h">Injuries and outs</h3><div class="dual-panel">' + renderInjColumn(g.away, g.awayInj) + renderInjColumn(g.home, g.homeInj) + '</div>' + injurySourceHtml(g) + '</section>' +
+    '<section class="sheet-section"><h3 class="sheet-h">Injuries and opt-outs</h3><div class="dual-panel">' + renderInjColumn(g.away, g.awayInj) + renderInjColumn(g.home, g.homeInj) + '</div>' + injurySourceHtml(g) + availabilityEditorHtml(g) + '</section>' +
     '<section class="sheet-section"><h3 class="sheet-h">Last 5</h3>' + ((typeof matchupLastFiveHtml === "function" && matchupLastFiveHtml(g)) || ('<div class="dual-panel">' + renderL5Column(g.away, g.awayRec, commonMap) + renderL5Column(g.home, g.homeRec, commonMap) + '</div>')) + '</section>' +
     (gameInfoHtml ? '<section class="sheet-section"><h3 class="sheet-h">Game info</h3>' + gameInfoHtml + '</section>' : '') +
     '<section class="sheet-section"><h3 class="sheet-h">Pool</h3>' + (h2hHtml || '') + ownHtml + upsetHtml + recordHtml + '</section>' +

@@ -301,7 +301,7 @@
 
   .inj-item { font-size: 0.72rem; padding: 4px 0; border-bottom: 1px solid var(--border); }
   .inj-status { font-size: 0.63rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; margin-right: 5px; }
-  .st-OUT { background: var(--raised); color: var(--loss); }
+  .st-OUT, .st-OPTEDOUT { background: var(--raised); color: var(--loss); }
   .st-QUESTIONABLE { background: var(--raised); color: var(--warn); }
   .st-PROBABLE { background: var(--raised); color: var(--text); }
   .st-FULL { background: var(--raised); color: var(--win); }
