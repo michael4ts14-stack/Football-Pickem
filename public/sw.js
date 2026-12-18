@@ -7,7 +7,7 @@
 //   and Firebase's reserved /__/ paths are never intercepted or cached.
 // - A new version waits until the page says "reload" (the Update bar), so nobody
 //   is reloaded in the middle of making picks.
-var CACHE = "sat-shell-2026-12-16a";
+var CACHE = "sat-shell-2026-12-18a";
 var SHELL = [
   "/index.html",
   "/offline.html",

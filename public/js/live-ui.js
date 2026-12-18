@@ -92,13 +92,25 @@ function liveTeamRowHtml(g, isAway, ls, myPick, myHidden, flash) {
 // Kickoff instant for ordering (ESPN's kickoffIso), or Infinity when unknown.
 function liveKickMs(g) {
   var ms = g && g.kickoffIso ? new Date(g.kickoffIso).getTime() : NaN;
-  return isNaN(ms) ? Infinity : ms;
+  return isNaN(ms) ? liveKickTextMs(g && g.kick) : ms;
 }
-// "Fri" for a game, from its kickoff time (Central) or its kickoff text.
+// Kickoff instant from kickoff text ("Wed 12/30 6:30 PM TNT", Central) for games ESPN has no
+// time for yet (playoff games whose teams aren't set). The year rolls over for Jan games.
+// shortcut: Central is taken as UTC-6 (CST); fine for the Aug-Jan season, off by 1h in DST.
+function liveKickTextMs(kick) {
+  var m = String(kick || "").match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s+(\d{1,2}):(\d{2})\s*([AP]M)/i);
+  if (!m) return Infinity;
+  var now = new Date(), mon = +m[1] - 1, yr = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : now.getFullYear();
+  if (!m[3] && now.getMonth() >= 6 && mon < 6) yr++; // a January game in a fall season
+  if (!m[3] && now.getMonth() < 6 && mon >= 6) yr--; // December, seen in January
+  var h = (+m[4] % 12) + (/p/i.test(m[6]) ? 12 : 0);
+  return Date.UTC(yr, mon, +m[2], h + 6, +m[5]);
+}
+// "Tue 12/15" for a game, from its kickoff (Central); the date keeps two Tuesdays apart.
 function liveKickDay(g) {
   var ms = liveKickMs(g);
   if (ms !== Infinity) {
-    try { return new Date(ms).toLocaleDateString("en-US", { weekday: "short", timeZone: "America/Chicago" }); } catch (e) {}
+    try { return new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric", timeZone: "America/Chicago" }).replace(",", ""); } catch (e) {}
   }
   return (typeof parseKickParts === "function" ? parseKickParts(g.kick).day : "") || "";
 }
@@ -158,6 +170,7 @@ renderLiveScoreboardTab = function() {
     var alertLs = liveStateForAlerts(g); // the demo sim's drive when this game is running it
     var alert = (alertLs && alertLs.inProgress && !alertLs.completed) ? evaluateLiveGameAlertState(alertLs, myHidden ? null : myPick, g) : null;
     if (liveTabFilter === "active" && !ls.inProgress) continue;
+    if (liveTabFilter === "final" && !ls.completed) continue;
     if (liveTabFilter === "redzone" && !(alert && alert.isRedZone)) continue;
     if (liveTabFilter === "sweat" && !(alert && alert.is4QSweat)) continue;
     if (liveTabFilter === "upset" && !(alert && alert.isUpsetWatch)) continue;
@@ -205,7 +218,8 @@ renderLiveScoreboardTab = function() {
       pinned.push({ rank: alert.alertState === "redzone-4q-combo" ? 0 : (alert.isRedZone ? 1 : 2), html: cardHtml });
       continue;
     }
-    var wKey = (multiDay && liveKickDay(g) ? liveKickDay(g) + " · " : "") + (g.cstWindow || "Other games");
+    // Multi-day slates group by date (kickoff order); one-day slates keep the time windows.
+    var wKey = multiDay ? (liveKickDay(g) || "Other games") : (g.cstWindow || "Other games");
     if (!windows[wKey]) { windows[wKey] = []; order.push(wKey); }
     windows[wKey].push(cardHtml);
   }
@@ -244,6 +258,7 @@ renderLiveScoreboardTab = function() {
   var lflt = document.getElementById("lflt-all");
   if (lflt) lflt.textContent = "All games";
   var counts = liveAlertCounts();
+  setText("lflt-final", "Completed (" + finalCnt + ")");
   setText("lflt-redzone", "Red zone (" + counts.redzone + ")");
   setText("lflt-sweat", "4Q sweats (" + counts.sweat + ")");
   setText("lflt-upset", "2x/3x upset watch (" + counts.upset + ")");
